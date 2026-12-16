@@ -94,6 +94,7 @@ let currentDoc = {
   status: 'not_sent'
 };
 
+// ==================== FIREBASE CLOUD SYNC ====================
 function updateCloudStatusIndicators(state) {
   const loginStatus = document.getElementById('login-cloud-status');
   const headerDot = document.getElementById('header-cloud-dot');
@@ -298,7 +299,6 @@ onAuthStateChanged(auth, async (fbUser) => {
   }
 });
 
-
 function loadAllLocalCache() {
   try {
     const storedComp = JSON.parse(localStorage.getItem(STORAGE_KEYS.COMPANY) || 'null');
@@ -417,6 +417,9 @@ function applyAuthenticatedUserUI() {
 
   const isAdmin = !!currentUser.isAdmin;
   document.getElementById('dropdown-admin-wrap').classList.toggle('hidden', !isAdmin);
+  const mAdmBtn = document.getElementById('m-tab-admin');
+  if (mAdmBtn) mAdmBtn.classList.toggle('opacity-40', !isAdmin);
+
   if (!isAdmin && ['company', 'operators', 'logs'].some(v => !document.getElementById(`view-${v}`).classList.contains('hidden'))) {
     switchTab('generator');
   }
@@ -469,13 +472,15 @@ window.saveOwnProfile = async function () {
   showToast('Perfil atualizado!', 'success');
 };
 
-// ==================== NAVIGATION & DROPDOWNS ====================
+// ==================== NAVIGATION, DROPDOWNS & MOBILE SHEET ====================
 window.toggleTopDropdown = function (name) {
   const ids = ['cadastros', 'admin', 'user'];
   ids.forEach(id => {
     const el = document.getElementById(`menu-${id}`);
-    if (id === name) el.classList.toggle('hidden');
-    else el.classList.add('hidden');
+    if (el) {
+      if (id === name) el.classList.toggle('hidden');
+      else el.classList.add('hidden');
+    }
   });
 };
 
@@ -492,6 +497,28 @@ document.addEventListener('click', (e) => {
   }
 });
 
+window.openMobileSheet = function (section) {
+  if (section === 'admin' && !(currentUser && currentUser.isAdmin)) {
+    showToast('Acesso restrito a administradores.', 'error');
+    return;
+  }
+  const sheet = document.getElementById('mobile-nav-sheet');
+  const titleEl = document.getElementById('mobile-sheet-title');
+  const cadEl = document.getElementById('mobile-sheet-cadastros');
+  const admEl = document.getElementById('mobile-sheet-admin');
+
+  if (cadEl) cadEl.classList.toggle('hidden', section !== 'cadastros');
+  if (admEl) admEl.classList.toggle('hidden', section !== 'admin');
+  if (titleEl) titleEl.textContent = section === 'cadastros' ? 'Cadastros' : 'Administração';
+  if (sheet) sheet.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+};
+
+window.closeMobileSheet = function () {
+  const sheet = document.getElementById('mobile-nav-sheet');
+  if (sheet) sheet.classList.add('hidden');
+};
+
 window.switchTab = function (tab) {
   if (['company', 'operators', 'logs'].includes(tab) && !(currentUser && currentUser.isAdmin)) {
     showToast('Acesso restrito a administradores.', 'error');
@@ -503,14 +530,30 @@ window.switchTab = function (tab) {
     if (el) el.classList.toggle('hidden', v !== tab);
   });
 
+  // Desktop Active States
   const genBtn = document.getElementById('tab-btn-generator');
   const histBtn = document.getElementById('tab-btn-history');
-  genBtn.className = tab === 'generator'
-    ? 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white'
-    : 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
-  histBtn.className = tab === 'history'
-    ? 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white'
-    : 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
+  if (genBtn) {
+    genBtn.className = tab === 'generator'
+      ? 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white'
+      : 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
+  }
+  if (histBtn) {
+    histBtn.className = tab === 'history'
+      ? 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white'
+      : 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
+  }
+
+  // Mobile Bottom Bar Active States
+  const mGen = document.getElementById('m-tab-generator');
+  const mHist = document.getElementById('m-tab-history');
+  const mCad = document.getElementById('m-tab-cadastros');
+  const mAdm = document.getElementById('m-tab-admin');
+
+  if (mGen) mGen.className = `flex flex-col items-center justify-center gap-1 text-[11px] ${tab === 'generator' ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mHist) mHist.className = `relative flex flex-col items-center justify-center gap-1 text-[11px] ${tab === 'history' ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mCad) mCad.className = `flex flex-col items-center justify-center gap-1 text-[11px] ${['clients', 'services'].includes(tab) ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mAdm) mAdm.className = `flex flex-col items-center justify-center gap-1 text-[11px] ${['company', 'operators', 'logs'].includes(tab) ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
 
   if (tab === 'history') renderHistoryTable();
   if (tab === 'clients') renderClientsTable();
@@ -519,6 +562,8 @@ window.switchTab = function (tab) {
   if (tab === 'logs') renderAuditLogsTable();
   if (tab === 'operators') renderOperatorsTable();
   if (window.lucide) lucide.createIcons();
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 window.toggleLanguage = function () {
@@ -671,7 +716,7 @@ function renderCompanyEmailTemplatesList() {
   listEl.innerHTML = emailTemplates.map(t => `
     <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-extrabold text-slate-700">${escapeHtml(t.category)}</span>
           <span class="font-extrabold text-slate-900 truncate">${escapeHtml(t.name)}</span>
           ${t.isDefault ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">PADRÃO</span>' : ''}
@@ -680,8 +725,8 @@ function renderCompanyEmailTemplatesList() {
       </div>
       ${isAdmin ? `
         <div class="flex items-center gap-1 shrink-0">
-          <button type="button" onclick="editEmailTemplate('${t.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
-          <button type="button" onclick="deleteEmailTemplate('${t.id}')" class="px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
+          <button type="button" onclick="editEmailTemplate('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
+          <button type="button" onclick="deleteEmailTemplate('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
         </div>
       ` : ''}
     </div>
@@ -886,11 +931,11 @@ window.editSelectedClientInTab = function () {
 function syncStateToForm() {
   const isProp = currentDoc.type === 'PROPOSAL';
   document.getElementById('btn-type-proposal').className = isProp
-    ? 'py-2 rounded-lg text-xs font-black transition bg-blue-700 text-white shadow-2xs'
-    : 'py-2 rounded-lg text-xs font-black transition text-slate-600 hover:text-slate-900';
+    ? 'py-2.5 rounded-lg text-xs font-black transition bg-blue-700 text-white shadow-2xs'
+    : 'py-2.5 rounded-lg text-xs font-black transition text-slate-600 hover:text-slate-900';
   document.getElementById('btn-type-invoice').className = !isProp
-    ? 'py-2 rounded-lg text-xs font-black transition bg-emerald-700 text-white shadow-2xs'
-    : 'py-2 rounded-lg text-xs font-black transition text-slate-600 hover:text-slate-900';
+    ? 'py-2.5 rounded-lg text-xs font-black transition bg-emerald-700 text-white shadow-2xs'
+    : 'py-2.5 rounded-lg text-xs font-black transition text-slate-600 hover:text-slate-900';
 
   document.getElementById('lbl-doc-num').textContent = isProp ? 'Proposal #' : 'Invoice #';
   document.getElementById('input-doc-num').value = currentDoc.docNum;
@@ -967,20 +1012,20 @@ function renderItemsEditor() {
   container.innerHTML = currentDoc.items.map((item, idx) => `
     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
       <div class="flex items-start justify-between gap-2">
-        <textarea rows="2" oninput="updateDocItem(${idx}, 'description', this.value)" placeholder="Descrição do serviço..." class="flex-1 p-2 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(item.description)}</textarea>
-        <div class="flex flex-col gap-1">
-          <button type="button" onclick="openWeekPickerModal(${idx})" title="Inserir Semana" class="p-1.5 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200">📅</button>
-          <button type="button" onclick="removeDocItem(${idx})" title="Remover" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold">✕</button>
+        <textarea rows="2" oninput="updateDocItem(${idx}, 'description', this.value)" placeholder="Descrição do serviço..." class="flex-1 p-2.5 rounded-lg border border-slate-300 bg-white text-xs">${escapeHtml(item.description)}</textarea>
+        <div class="flex flex-col gap-1.5">
+          <button type="button" onclick="openWeekPickerModal(${idx})" title="Inserir Semana" class="p-2 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200">📅</button>
+          <button type="button" onclick="removeDocItem(${idx})" title="Remover" class="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold">✕</button>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="block text-[10px] font-bold text-slate-500">Qty / Horas</label>
-          <input type="number" step="any" value="${item.qty}" oninput="updateDocItem(${idx}, 'qty', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold tabular-nums" />
+          <input type="number" step="any" value="${item.qty}" oninput="updateDocItem(${idx}, 'qty', this.value)" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold tabular-nums" />
         </div>
         <div>
           <label class="block text-[10px] font-bold text-slate-500">Unit Price ($)</label>
-          <input type="number" step="any" value="${item.unitPrice}" oninput="updateDocItem(${idx}, 'unitPrice', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold tabular-nums" />
+          <input type="number" step="any" value="${item.unitPrice}" oninput="updateDocItem(${idx}, 'unitPrice', this.value)" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold tabular-nums" />
         </div>
       </div>
     </div>
@@ -1011,8 +1056,8 @@ function renderLivePreview() {
   const titleEl = document.getElementById('prev-doc-type-title');
   titleEl.textContent = isProp ? 'PROPOSAL' : 'INVOICE';
   titleEl.className = isProp
-    ? 'text-3xl font-black tracking-tight text-blue-700 leading-none'
-    : 'text-3xl font-black tracking-tight text-emerald-700 leading-none';
+    ? 'text-2xl sm:text-3xl font-black tracking-tight text-blue-700 leading-none'
+    : 'text-2xl sm:text-3xl font-black tracking-tight text-emerald-700 leading-none';
   document.getElementById('prev-header-doc-num').textContent = `#${currentDoc.docNum || '001'}`;
 
   const idPrefix = currentDoc.customerId && currentDoc.customerId.trim() ? `${currentDoc.customerId.trim()} - ` : '';
@@ -1046,10 +1091,10 @@ function renderLivePreview() {
     const lineTotal = (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
     return `
       <tr>
-        <td class="py-3 pr-4 font-medium text-slate-800 whitespace-pre-line leading-relaxed">${escapeHtml(item.description)}</td>
-        <td class="py-3 px-3 text-right font-semibold text-slate-700 tabular-nums align-top">${item.qty}</td>
-        <td class="py-3 px-3 text-right font-semibold text-slate-700 tabular-nums align-top">${formatUSD(item.unitPrice)}</td>
-        <td class="py-3 pl-3 text-right font-extrabold text-slate-900 tabular-nums align-top">${formatUSD(lineTotal)}</td>
+        <td class="py-3 pr-3 font-medium text-slate-800 whitespace-pre-line leading-relaxed">${escapeHtml(item.description)}</td>
+        <td class="py-3 px-2 text-right font-semibold text-slate-700 tabular-nums align-top">${item.qty}</td>
+        <td class="py-3 px-2 text-right font-semibold text-slate-700 tabular-nums align-top">${formatUSD(item.unitPrice)}</td>
+        <td class="py-3 pl-2 text-right font-extrabold text-slate-900 tabular-nums align-top">${formatUSD(lineTotal)}</td>
       </tr>
     `;
   }).join('');
@@ -1405,8 +1450,16 @@ function updateOverdueCounters() {
   document.getElementById('kpi-total-paid').textContent = formatUSD(paidTotal);
 
   const navBadge = document.getElementById('nav-overdue-badge');
-  navBadge.textContent = overdueCnt;
-  navBadge.classList.toggle('hidden', overdueCnt === 0);
+  if (navBadge) {
+    navBadge.textContent = overdueCnt;
+    navBadge.classList.toggle('hidden', overdueCnt === 0);
+  }
+
+  const mBadge = document.getElementById('m-overdue-badge');
+  if (mBadge) {
+    mBadge.textContent = overdueCnt;
+    mBadge.classList.toggle('hidden', overdueCnt === 0);
+  }
 
   const byProject = {};
   historyList.filter(d => d.type === 'INVOICE').forEach(d => {
@@ -1478,8 +1531,8 @@ window.renderHistoryTable = function () {
         <td class="py-2.5 px-2 text-right font-extrabold text-slate-900 tabular-nums">${formatUSD(calcDocTotal(d))}</td>
         <td class="py-2.5 px-2">${badge}</td>
         <td class="py-2.5 px-2 text-right space-x-1 whitespace-nowrap">
-          <button type="button" onclick="loadHistoryDocIntoGenerator('${d.uid}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Abrir</button>
-          ${d.type === 'INVOICE' && d.status !== 'paid' ? `<button type="button" onclick="markInvoicePaid('${d.uid}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 font-bold text-emerald-700">Marcar Pago</button>` : ''}
+          <button type="button" onclick="loadHistoryDocIntoGenerator('${d.uid}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Abrir</button>
+          ${d.type === 'INVOICE' && d.status !== 'paid' ? `<button type="button" onclick="markInvoicePaid('${d.uid}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 font-bold text-emerald-700">Marcar Pago</button>` : ''}
         </td>
       </tr>
     `;
@@ -1616,6 +1669,7 @@ window.editClientRow = function (uid) {
   document.getElementById('cf-oc-phone').value = c.ocPhone || '';
   document.getElementById('cf-personal-email').value = c.personalEmail || '';
   document.getElementById('cf-personal-phone').value = c.personalPhone || '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 window.deleteClientRow = async function (uid) {
@@ -1631,8 +1685,8 @@ window.renderClientsTable = function () {
   const container = document.getElementById('clients-list-container');
   container.innerHTML = filtered.map(c => `
     <div class="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-3 text-xs">
-      <div class="space-y-0.5">
-        <p class="font-extrabold text-slate-900">${escapeHtml(c.customerId ? `[${c.customerId}] ${c.name}` : c.name)}</p>
+      <div class="space-y-0.5 min-w-0">
+        <p class="font-extrabold text-slate-900 break-words">${escapeHtml(c.customerId ? `[${c.customerId}] ${c.name}` : c.name)}</p>
         ${c.project ? `<p class="font-semibold text-slate-700">${escapeHtml(c.project)}</p>` : ''}
         <p class="text-[11px] text-slate-500">${escapeHtml(`${c.address}, ${c.city}, ${c.state} ${c.zip}`)}</p>
         <p class="text-[11px] text-slate-500 pt-1">
@@ -1642,8 +1696,8 @@ window.renderClientsTable = function () {
         </p>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="editClientRow('${c.uid}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
-        <button type="button" onclick="deleteClientRow('${c.uid}')" class="px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
+        <button type="button" onclick="editClientRow('${c.uid}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
+        <button type="button" onclick="deleteClientRow('${c.uid}')" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
       </div>
     </div>
   `).join('');
@@ -1694,6 +1748,7 @@ window.editServiceRow = function (id) {
   document.getElementById('srv-desc').value = s.description;
   document.getElementById('srv-qty').value = s.qty;
   document.getElementById('srv-price').value = s.unitPrice;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 window.deleteServiceRow = async function (id) {
@@ -1706,15 +1761,15 @@ window.deleteServiceRow = async function (id) {
 function renderServicesTable() {
   document.getElementById('services-list-container').innerHTML = services.map(s => `
     <div class="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-3 text-xs">
-      <div>
+      <div class="min-w-0">
         <span class="px-2 py-0.5 rounded bg-slate-100 font-extrabold text-slate-700">${escapeHtml(s.code)}</span>
         <span class="font-extrabold text-slate-900 ml-1">${escapeHtml(s.name)}</span>
         <p class="text-[11px] text-slate-500 mt-1">${escapeHtml(s.description)}</p>
         <p class="text-[11px] font-bold text-emerald-700 mt-1">Qty: ${s.qty} × ${formatUSD(s.unitPrice)} = ${formatUSD(s.qty * s.unitPrice)}</p>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="editServiceRow('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
-        <button type="button" onclick="deleteServiceRow('${s.id}')" class="px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
+        <button type="button" onclick="editServiceRow('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
+        <button type="button" onclick="deleteServiceRow('${s.id}')" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
       </div>
     </div>
   `).join('');
@@ -1771,6 +1826,7 @@ window.editOperatorRow = function (id) {
   document.getElementById('op-form-cell').value = op.cell || '';
   document.getElementById('op-form-active').value = op.active !== false ? 'true' : 'false';
   document.getElementById('op-form-admin').value = op.isAdmin ? 'true' : 'false';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 window.deleteOperatorRow = async function (id) {
@@ -1788,17 +1844,17 @@ function renderOperatorsTable() {
     const isActive = op.active !== false;
     return `
     <div class="p-3.5 rounded-xl border ${isActive ? 'border-slate-200' : 'border-amber-300 bg-amber-50/40'} flex items-center justify-between gap-3 text-xs">
-      <div>
+      <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="font-extrabold text-slate-900">${escapeHtml(op.name)}</span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isActive ? 'bg-blue-100 text-blue-800' : 'bg-amber-200 text-amber-900'}">${isActive ? 'Ativo' : 'Pendente'}</span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${op.isAdmin ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${op.isAdmin ? 'Admin' : 'Padrão'}</span>
         </div>
-        <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(op.role)} • <strong>${escapeHtml(op.email)}</strong> ${op.cell ? `• ${escapeHtml(op.cell)}` : ''}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5 break-all">${escapeHtml(op.role)} • <strong>${escapeHtml(op.email)}</strong> ${op.cell ? `• ${escapeHtml(op.cell)}` : ''}</p>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="editOperatorRow('${op.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
-        <button type="button" onclick="deleteOperatorRow('${op.id}')" class="px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
+        <button type="button" onclick="editOperatorRow('${op.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
+        <button type="button" onclick="deleteOperatorRow('${op.id}')" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
       </div>
     </div>
   `;
