@@ -3,7 +3,6 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithCredential,
   signOut,
   onAuthStateChanged,
   setPersistence,
@@ -31,15 +30,11 @@ export const auth = getAuth(app);
 setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 export const db = getFirestore(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
-
 export const STATE_DOC_REF = doc(db, "wma_system", "main_state");
 
 export {
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithCredential,
   signOut,
   onAuthStateChanged,
   getDoc,
