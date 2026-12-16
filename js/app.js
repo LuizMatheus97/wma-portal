@@ -3,8 +3,6 @@ import {
   googleProvider,
   STATE_DOC_REF,
   signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   signOut,
   onAuthStateChanged,
   getDoc,
@@ -96,7 +94,6 @@ let currentDoc = {
   status: 'not_sent'
 };
 
-// ==================== FIREBASE CLOUD SYNC ====================
 function updateCloudStatusIndicators(state) {
   const loginStatus = document.getElementById('login-cloud-status');
   const headerDot = document.getElementById('header-cloud-dot');
@@ -261,28 +258,11 @@ window.manualFirebaseSync = async function () {
   await pushToFirebaseCloud(true);
 };
 
-getRedirectResult(auth).catch((err) => {
-  console.error('Redirect Sign-In error:', err);
-  const errBanner = document.getElementById('login-error-banner');
-  if (errBanner) {
-    errBanner.classList.remove('hidden');
-    document.getElementById('login-error-title').textContent = 'Erro ao retornar do Google';
-    document.getElementById('login-error-text').textContent = err.message;
-  }
-});
-
 window.handleGoogleSignIn = async function () {
   const btn = document.getElementById('btn-google-signin');
   btn.disabled = true;
   btn.classList.add('opacity-70');
   try {
-    const isMobileOrStandalone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      window.matchMedia('(display-mode: standalone)').matches;
-
-    if (isMobileOrStandalone) {
-      await signInWithRedirect(auth, googleProvider);
-      return;
-    }
     await signInWithPopup(auth, googleProvider);
   } catch (err) {
     console.error('Google Sign-In error:', err);
@@ -317,6 +297,7 @@ onAuthStateChanged(auth, async (fbUser) => {
     document.getElementById('login-screen').classList.remove('hidden');
   }
 });
+
 
 function loadAllLocalCache() {
   try {
