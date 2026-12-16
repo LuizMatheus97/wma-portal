@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WMA Proposal &amp; Invoice Generator</title>
+
+  <!-- Configuração PWA para Android e iOS -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -88,46 +97,48 @@
   <!-- GLOBAL TOAST -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ==================== LOGIN SCREEN ==================== -->
+  <!-- ==================== GOOGLE LOGIN SCREEN ==================== -->
   <div id="login-screen" class="no-print fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 sm:p-8 space-y-6 my-auto">
       <div class="flex flex-col items-center text-center space-y-2.5">
-        <img id="login-company-logo" src="" alt="WMA Logo" class="w-20 h-20 rounded-full object-contain border border-slate-200 shadow-sm bg-white p-1" />
+        <img id="login-company-logo" src="" alt="WMA Logo" class="w-24 h-24 rounded-full object-contain border border-slate-200 shadow-sm bg-white p-1" />
         <div>
           <h1 class="text-lg font-black tracking-tight text-slate-900">WMA Services And Home Solutions LLC</h1>
           <p class="text-xs font-medium text-slate-500" data-i18n="login_subtitle">Acesso Restrito • Gerador de Proposals &amp; Invoices</p>
         </div>
       </div>
 
-      <!-- Inline Login Error Banner -->
-      <div id="login-error-banner" class="hidden rounded-2xl bg-red-50 border border-red-200 p-3 text-xs font-bold text-red-700 flex items-center gap-2">
-        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-600"></i>
-        <span id="login-error-text">PIN incorreto. Tente novamente.</span>
-      </div>
-
-      <div class="space-y-3">
-        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500" data-i18n="login_select_op">Selecione o Operador</label>
-        <div id="login-operator-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-        <select id="login-operator-select" onchange="selectLoginOperator(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"></select>
-      </div>
-
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
-        <div>
-          <label for="login-pin-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5" data-i18n="login_pin_lbl">PIN de Acesso</label>
-          <input type="password" id="login-pin-input" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-black tracking-[0.4em] text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none" required />
+      <!-- Inline Login Error / Unauthorized Banner -->
+      <div id="login-error-banner" class="hidden rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs font-bold text-red-700 space-y-1">
+        <div class="flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-600"></i>
+          <span id="login-error-title">Acesso não autorizado</span>
         </div>
-        <button type="submit" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
-          <i data-lucide="lock-open" class="w-4 h-4"></i>
-          <span data-i18n="login_btn">Entrar no Sistema</span>
-        </button>
-      </form>
+        <p id="login-error-text" class="text-[11px] font-medium text-red-600 pl-6"></p>
+      </div>
 
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+      <!-- Google Sign-In Button -->
+      <div class="space-y-3">
+        <button type="button" id="btn-google-signin" onclick="handleGoogleSignIn()" class="w-full py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold shadow-md transition flex items-center justify-center gap-3 cursor-pointer">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+            <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+            <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.4 7.4 23 12 23z"/>
+          </svg>
+          <span data-i18n="login_google_btn">Entrar com o Google</span>
+        </button>
+        <p class="text-[11px] text-center text-slate-400">
+          Utilize sua conta Google corporativa ou autorizada pela administração.
+        </p>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
         <span id="login-cloud-status" class="font-semibold flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span>Armazenamento Local</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-emerald-700">Firebase Cloud Conectado</span>
         </span>
-        <button type="button" onclick="openCloudConfigModal()" class="font-bold text-emerald-700 hover:underline">Configurar Nuvem (Supabase)</button>
+        <span class="font-mono text-[10px] text-slate-400">v2.0 Firebase</span>
       </div>
     </div>
   </div>
@@ -203,13 +214,14 @@
 
       <!-- Right: Cloud Sync Badge + Consolidated Operator Profile Dropdown -->
       <div class="flex items-center gap-2.5">
-        <button type="button" id="header-cloud-pill" onclick="openCloudConfigModal()" title="Status do Banco de Dados" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition">
-          <span id="header-cloud-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="header-cloud-label">Local</span>
+        <button type="button" id="header-cloud-pill" onclick="manualFirebaseSync()" title="Clique para sincronizar agora" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer">
+          <span id="header-cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="header-cloud-label">Firebase Sync</span>
         </button>
 
         <div class="relative" id="dropdown-user-wrap">
           <button type="button" onclick="toggleTopDropdown('user')" class="flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition">
+            <img id="header-user-photo" src="" alt="" class="hidden w-8 h-8 rounded-xl object-cover" />
             <div id="header-user-avatar" class="w-8 h-8 rounded-xl bg-slate-900 text-white text-xs font-black flex items-center justify-center">MC</div>
             <div class="hidden sm:block text-left">
               <span id="header-user-name" class="block text-xs font-extrabold text-slate-900 leading-tight">Matheus Costa</span>
@@ -234,9 +246,9 @@
               <span data-i18n="menu_my_profile">Meu Perfil</span>
             </button>
 
-            <button type="button" onclick="openCloudConfigModal(); closeAllTopDropdowns();" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5">
-              <i data-lucide="cloud" class="w-4 h-4 text-emerald-600"></i>
-              <span>Sincronização Nuvem (Supabase)</span>
+            <button type="button" onclick="manualFirebaseSync(); closeAllTopDropdowns();" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5">
+              <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-600"></i>
+              <span>Sincronizar Agora (Nuvem)</span>
             </button>
 
             <button type="button" onclick="openBulkImportModal(); closeAllTopDropdowns();" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
@@ -259,7 +271,7 @@
 
             <button type="button" onclick="logoutOperator(); closeAllTopDropdowns();" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2.5">
               <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i>
-              <span data-i18n="menu_logout">Sair / Trocar Operador</span>
+              <span data-i18n="menu_logout">Sair da Conta Google</span>
             </button>
           </div>
         </div>
@@ -310,7 +322,7 @@
           </div>
         </div>
 
-        <!-- Client & Project Card (Standardized Card Framing) -->
+        <!-- Client & Project Card -->
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
@@ -322,7 +334,6 @@
 
           <select id="select-client-preset" onchange="onSelectClientPreset(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"></select>
 
-          <!-- Compact Read-Only Summary Card when Registered Client Selected -->
           <div id="client-readonly-summary" class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs space-y-1.5">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -335,7 +346,6 @@
             <div id="summary-contacts-row" class="pt-1.5 border-t border-slate-200/70 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600"></div>
           </div>
 
-          <!-- Manual Custom Client Inputs (Visible ONLY when "+ Cliente Avulso / Personalizado" selected) -->
           <div id="custom-client-fields" class="hidden space-y-2.5 pt-1 text-xs">
             <div class="grid grid-cols-3 gap-2">
               <div>
@@ -376,7 +386,7 @@
           </div>
         </div>
 
-        <!-- Items & Services Card (Matching Card Framing) -->
+        <!-- Items & Services Card -->
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
@@ -441,11 +451,8 @@
       <!-- Right Live US Letter Preview Column -->
       <div id="print-stage" class="lg:col-span-7 flex justify-center">
         <div class="us-letter-sheet rounded-2xl shadow-lg border border-slate-200">
-          <!-- Design 15: Locked Standard Framed White Sheet Inner Border -->
           <div class="us-letter-inner-frame">
-            <!-- Top & Middle Content -->
             <div>
-              <!-- Header: Left Logo/Company & Right Title + Document Number Directly Underneath -->
               <div class="flex items-start justify-between gap-6 pb-6 border-b border-slate-300">
                 <div class="flex items-start gap-3.5">
                   <img id="prev-company-logo" src="" alt="WMA Logo" class="w-16 h-16 rounded-full object-contain bg-white shrink-0" />
@@ -463,7 +470,6 @@
                 </div>
               </div>
 
-              <!-- Middle Two-Column Section: BILL TO ("9476 - Toll Brothers Inc" + Project Name only) & Framed Metadata -->
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 py-6 items-start">
                 <div class="sm:col-span-7 space-y-1">
                   <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Bill To</p>
@@ -489,7 +495,6 @@
                 </div>
               </div>
 
-              <!-- Items Table -->
               <div class="pt-1">
                 <table class="w-full text-left border-collapse">
                   <thead>
@@ -504,7 +509,6 @@
                 </table>
               </div>
 
-              <!-- Notes & Framed Total Summary Row (items-end aligns bottom edges when Notes is populated) -->
               <div class="mt-6 pt-3 flex flex-col sm:flex-row items-end justify-between gap-6">
                 <div id="prev-notes-box" class="hidden flex-1 w-full rounded-xl border border-slate-300 bg-slate-50/50 p-3.5 text-xs space-y-1">
                   <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Notes / Observations</p>
@@ -523,7 +527,6 @@
               </div>
             </div>
 
-            <!-- Concise Institutional Footer -->
             <div class="pt-4 border-t border-slate-200 text-center">
               <p id="prev-footer-message" class="text-[11px] text-slate-500">Questions regarding this proposal? Contact wma.serviceshome@gmail.com | (475) 313-8552</p>
             </div>
@@ -534,7 +537,6 @@
 
     <!-- ==================== TAB 2: HISTORY & FINANCIALS ==================== -->
     <section id="view-history" class="hidden space-y-5">
-      <!-- Financial KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400" data-i18n="kpi_billed_month">Faturado no Mês (Invoices)</span>
@@ -557,7 +559,6 @@
         </div>
       </div>
 
-      <!-- Jobsite Revenue Breakdown -->
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700" data-i18n="jobsite_breakdown_title">Faturamento por Obra / Projeto (Invoices)</h3>
@@ -565,7 +566,6 @@
         <div id="jobsite-breakdown-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
       </div>
 
-      <!-- Filters & Multi-Invoice Follow-up Toolbar -->
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-1.5">
@@ -656,7 +656,6 @@
             </div>
           </div>
 
-          <!-- Corporate Contacts -->
           <div id="cf-corporate-contacts" class="space-y-3 pt-2 border-t border-slate-100">
             <div class="space-y-2">
               <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Construction Manager</p>
@@ -676,7 +675,6 @@
             </div>
           </div>
 
-          <!-- Personal Contacts -->
           <div id="cf-personal-contacts" class="hidden space-y-2 pt-2 border-t border-slate-100">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Contato Pessoal</p>
             <div class="grid grid-cols-2 gap-2">
@@ -746,7 +744,6 @@
         </div>
       </div>
 
-      <!-- Logo Upload & Controls -->
       <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-4">
           <img id="comp-logo-preview" src="" alt="Logo Preview" class="w-20 h-20 rounded-full object-contain border border-slate-200 bg-white p-1" />
@@ -764,7 +761,6 @@
         </div>
       </div>
 
-      <!-- Institutional Fields -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
         <div>
           <label class="block font-bold text-slate-600 mb-1">Razão Social (PDF) *</label>
@@ -810,7 +806,6 @@
         </div>
       </div>
 
-      <!-- Admin-Editable Document Footer Message -->
       <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label class="font-extrabold text-slate-800">Mensagem de Rodapé do Documento (PDF)</label>
@@ -824,7 +819,6 @@
         <input type="text" id="comp-footer-template" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium" />
       </div>
 
-      <!-- Admin-Editable Default Signature Template -->
       <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2.5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -848,7 +842,6 @@
         </div>
       </div>
 
-      <!-- Admin Email Templates Manager -->
       <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-4 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -934,21 +927,21 @@
     <section id="view-operators" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-3 text-xs">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-black text-slate-900">Cadastrar / Editar Operador</h2>
-          <button type="button" onclick="resetOperatorForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 font-bold text-slate-700">+ Novo</button>
+          <h2 class="text-sm font-black text-slate-900">Autorizar / Editar Usuário Google</h2>
+          <button type="button" onclick="resetOperatorForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 font-bold text-slate-700">+ Novo E-mail</button>
         </div>
         <input type="hidden" id="op-edit-id" />
         <div>
           <label class="block font-bold text-slate-600 mb-1">Nome Completo *</label>
-          <input type="text" id="op-form-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
+          <input type="text" id="op-form-name" placeholder="Ex: William Costa" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Cargo *</label>
-          <input type="text" id="op-form-role" placeholder="Operations Manager" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <input type="text" id="op-form-role" placeholder="Operations Manager / Owner / Employee" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div>
-          <label class="block font-bold text-slate-600 mb-1">E-mail Corporativo *</label>
-          <input type="email" id="op-form-email" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <label class="block font-bold text-slate-600 mb-1">E-mail da Conta Google (Login) *</label>
+          <input type="email" id="op-form-email" placeholder="usuario@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Telefone da Assinatura (Cell) *</label>
@@ -956,65 +949,33 @@
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block font-bold text-slate-600 mb-1">PIN (4-6 dígitos) *</label>
-            <input type="password" id="op-form-pin" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
+            <label class="block font-bold text-slate-600 mb-1">Status de Acesso</label>
+            <select id="op-form-active" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+              <option value="true">Autorizado (Ativo)</option>
+              <option value="false">Bloqueado / Pendente</option>
+            </select>
           </div>
           <div>
-            <label class="block font-bold text-slate-600 mb-1">Permissão</label>
+            <label class="block font-bold text-slate-600 mb-1">Nível de Permissão</label>
             <select id="op-form-admin" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
               <option value="false">Operador Padrão</option>
               <option value="true">Administrador</option>
             </select>
           </div>
         </div>
-        <button type="button" onclick="saveOperatorForm()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">Salvar Operador</button>
+        <button type="button" onclick="saveOperatorForm()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">Salvar Permissão</button>
       </div>
 
       <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-3">
-        <h2 class="text-sm font-black text-slate-900">Equipe &amp; Permissões</h2>
+        <div>
+          <h2 class="text-sm font-black text-slate-900">Equipe &amp; Contas Google Autorizadas</h2>
+          <p class="text-[11px] text-slate-500">Quando alguém tentar entrar pelo botão Google, o e-mail precisa estar autorizado aqui.</p>
+        </div>
         <div id="operators-list-container" class="space-y-2.5"></div>
       </div>
     </section>
 
   </main>
-
-  <!-- ==================== MODAL: SUPABASE CLOUD SYNC CONFIG ==================== -->
-  <div id="cloud-config-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 text-xs">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div>
-          <h3 class="text-sm font-black text-slate-900">Sincronização na Nuvem (Supabase)</h3>
-          <p class="text-[11px] text-slate-500">Sincronize clientes, propostas e faturas entre todos os computadores e celulares.</p>
-        </div>
-        <button type="button" onclick="closeCloudConfigModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">✕</button>
-      </div>
-
-      <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-1.5 text-[11px] text-slate-600">
-        <p class="font-extrabold text-slate-800">Como ativar (100% gratuito):</p>
-        <p>1. Crie um projeto no <strong>supabase.com</strong> e rode o SQL da tabela <code>wma_state</code>.</p>
-        <p>2. Em <strong>Project Settings &gt; API</strong>, copie a <strong>Project URL</strong> e a chave <strong>anon public</strong> abaixo:</p>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Supabase Project URL</label>
-          <input type="url" id="sb-url-input" placeholder="https://seu-projeto.supabase.co" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
-          <textarea id="sb-key-input" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-[11px]"></textarea>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="disconnectSupabaseCloud()" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold">Desconectar Nuvem</button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="pullFromSupabaseCloud(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">Baixar da Nuvem</button>
-          <button type="button" onclick="saveSupabaseCloudConfig()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">Salvar &amp; Sincronizar</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- ==================== MODAL: MY PROFILE ==================== -->
   <div id="own-profile-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1026,57 +987,24 @@
       <div id="own-profile-error" class="hidden rounded-xl bg-red-50 border border-red-200 p-2.5 text-red-700 font-bold"></div>
       <div class="space-y-3">
         <div>
-          <label class="block font-bold text-slate-500 mb-1">Nome (Fixo)</label>
-          <input type="text" id="profile-readonly-name" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-600 cursor-not-allowed" />
+          <label class="block font-bold text-slate-500 mb-1">Nome</label>
+          <input type="text" id="profile-edit-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900" />
         </div>
         <div>
           <label class="block font-bold text-slate-500 mb-1">Cargo (Fixo)</label>
           <input type="text" id="profile-readonly-role" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-semibold text-slate-600 cursor-not-allowed" />
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">E-mail *</label>
-          <input type="email" id="profile-edit-email" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900" />
+          <label class="block font-bold text-slate-500 mb-1">Conta Google Conectada</label>
+          <input type="email" id="profile-edit-email" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-semibold text-slate-600 cursor-not-allowed" />
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Telefone da Assinatura (Cell) *</label>
           <input type="tel" id="profile-edit-cell" oninput="applyUSPhoneMask(this)" placeholder="(XXX) XXX-XXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 tabular-nums" />
         </div>
       </div>
-      <div class="flex items-center justify-between pt-3 border-t border-slate-100">
-        <button type="button" onclick="openChangePinModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold flex items-center gap-1.5">
-          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-          <span>Alterar PIN</span>
-        </button>
+      <div class="flex justify-end pt-3 border-t border-slate-100">
         <button type="button" onclick="saveOwnProfile()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">Salvar Alterações</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: CHANGE PIN ==================== -->
-  <div id="change-pin-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 text-xs">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h3 class="text-sm font-black text-slate-900">Alterar PIN de Acesso</h3>
-        <button type="button" onclick="closeChangePinModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">✕</button>
-      </div>
-      <div id="change-pin-error" class="hidden rounded-xl bg-red-50 border border-red-200 p-2.5 text-red-700 font-bold"></div>
-      <div class="space-y-3">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">PIN Atual *</label>
-          <input type="password" id="pin-current-input" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-center font-black tracking-widest" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Novo PIN (4 a 6 dígitos) *</label>
-          <input type="password" id="pin-new-input" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-center font-black tracking-widest" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Confirmar Novo PIN *</label>
-          <input type="password" id="pin-confirm-input" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-center font-black tracking-widest" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeChangePinModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Cancelar</button>
-        <button type="button" onclick="confirmPinChange()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold">Confirmar Troca de PIN</button>
       </div>
     </div>
   </div>
@@ -1219,7 +1147,39 @@
     </div>
   </div>
 
-  <script>
+  <!-- ==================== FIREBASE SDK & APP LOGIC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCR-k9shroyYH1YMNuEIVk1udffwCw4f10",
+      authDomain: "wma-home-solutions-system.firebaseapp.com",
+      projectId: "wma-home-solutions-system",
+      storageBucket: "wma-home-solutions-system.firebasestorage.app",
+      messagingSenderId: "864621756816",
+      appId: "1:864621756816:web:f982e2876a1b7f862b7315"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
     // ==================== BUILT-IN CIRCULAR ORANGE & BLACK WMA EMBLEM ====================
     const DEFAULT_COMPANY_LOGO_DATA_URL = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
@@ -1259,14 +1219,20 @@
       logoDataUrl: DEFAULT_COMPANY_LOGO_DATA_URL
     };
 
+    const ROOT_ADMIN_EMAILS = [
+      'wma.serviceshome@gmail.com',
+      'mcosta@wmahomesolutions.com',
+      'lmmccosta@gmail.com'
+    ];
+
     const DEFAULT_OPERATORS = [
       {
         id: 'op_matheus',
         name: 'Matheus Costa',
         role: 'Operations Manager',
-        email: 'MCosta@wmahomesolutions.com',
+        email: 'lmmccosta@gmail.com',
         cell: '(475) 370-2481',
-        pin: '1234',
+        active: true,
         isAdmin: true
       },
       {
@@ -1275,8 +1241,8 @@
         role: 'Owner',
         email: 'wma.serviceshome@gmail.com',
         cell: '(475) 313-8552',
-        pin: '0000',
-        isAdmin: false
+        active: true,
+        isAdmin: true
       }
     ];
 
@@ -1671,8 +1637,7 @@
       CLIENTS: 'wma_clients_v10',
       SERVICES: 'wma_services_v10',
       HISTORY: 'wma_history_v10',
-      LOGS: 'wma_logs_v10',
-      CLOUD_CFG: 'wma_supabase_cfg_v1'
+      LOGS: 'wma_logs_v10'
     };
 
     let companyProfile = { ...DEFAULT_COMPANY_PROFILE };
@@ -1682,10 +1647,8 @@
     let services = [];
     let historyList = [];
     let auditLogs = [];
-    let cloudConfig = { url: '', anonKey: '' };
 
     let currentUser = null;
-    let selectedLoginOpId = 'op_matheus';
     let currentLang = 'pt';
     let proposalSendToOC = true;
     let clientFormType = 'corporate';
@@ -1694,6 +1657,8 @@
     let emailModalMode = 'single';
     let activeEmailModalTemplateId = '';
     let isCustomClientMode = false;
+    let unsubscribeFirestore = null;
+    let isApplyingRemoteSnapshot = false;
 
     let currentDoc = {
       uid: '',
@@ -1723,16 +1688,8 @@
       status: 'not_sent'
     };
 
-    // ==================== INITIALIZATION & SUPABASE CLOUD SYNC ====================
-    function loadCloudConfig() {
-      try {
-        const cfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_CFG) || 'null');
-        if (cfg && cfg.url && cfg.anonKey) {
-          cloudConfig = { url: cfg.url.replace(/\/+$/, ''), anonKey: cfg.anonKey.trim() };
-        }
-      } catch (e) {}
-      updateCloudStatusIndicators(cloudConfig.url ? 'connected' : 'local');
-    }
+    // ==================== FIREBASE CLOUD SYNC ====================
+    const STATE_DOC_REF = doc(db, "wma_system", "main_state");
 
     function updateCloudStatusIndicators(state) {
       const loginStatus = document.getElementById('login-cloud-status');
@@ -1744,53 +1701,18 @@
         if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
         if (headerLabel) headerLabel.textContent = 'Sync...';
       } else if (state === 'connected') {
-        if (loginStatus) loginStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700">Supabase Conectado</span>`;
+        if (loginStatus) loginStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700">Firebase Conectado</span>`;
         if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        if (headerLabel) headerLabel.textContent = 'Cloud Sync';
+        if (headerLabel) headerLabel.textContent = 'Firebase Sync';
       } else if (state === 'error') {
-        if (loginStatus) loginStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600">Erro Nuvem (Cache Local)</span>`;
+        if (loginStatus) loginStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600">Erro Firebase (Cache Local)</span>`;
         if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-red-500';
         if (headerLabel) headerLabel.textContent = 'Offline';
-      } else {
-        if (loginStatus) loginStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Armazenamento Local</span>`;
-        if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-        if (headerLabel) headerLabel.textContent = 'Local';
       }
     }
 
-    function openCloudConfigModal() {
-      document.getElementById('sb-url-input').value = cloudConfig.url || '';
-      document.getElementById('sb-key-input').value = cloudConfig.anonKey || '';
-      document.getElementById('cloud-config-modal').classList.remove('hidden');
-    }
-
-    function closeCloudConfigModal() {
-      document.getElementById('cloud-config-modal').classList.add('hidden');
-    }
-
-    async function saveSupabaseCloudConfig() {
-      const url = document.getElementById('sb-url-input').value.trim().replace(/\/+$/, '');
-      const anonKey = document.getElementById('sb-key-input').value.trim();
-      if (!url || !anonKey) {
-        showToast('Preencha a Project URL e a Anon Key do Supabase.', 'error');
-        return;
-      }
-      cloudConfig = { url, anonKey };
-      localStorage.setItem(STORAGE_KEYS.CLOUD_CFG, JSON.stringify(cloudConfig));
-      await pushToSupabaseCloud(true);
-      closeCloudConfigModal();
-    }
-
-    function disconnectSupabaseCloud() {
-      cloudConfig = { url: '', anonKey: '' };
-      localStorage.removeItem(STORAGE_KEYS.CLOUD_CFG);
-      updateCloudStatusIndicators('local');
-      closeCloudConfigModal();
-      showToast('Nuvem desconectada. Usando armazenamento local.', 'info');
-    }
-
-    async function pushToSupabaseCloud(notify = false) {
-      if (!cloudConfig.url || !cloudConfig.anonKey) return;
+    async function pushToFirebaseCloud(notify = false) {
+      if (isApplyingRemoteSnapshot || !auth.currentUser) return;
       updateCloudStatusIndicators('syncing');
       try {
         const payload = {
@@ -1800,87 +1722,186 @@
           clients,
           services,
           historyList,
-          auditLogs
+          auditLogs: auditLogs.slice(0, 300),
+          updatedAt: new Date().toISOString(),
+          updatedBy: auth.currentUser.email || ''
         };
-        const res = await fetch(`${cloudConfig.url}/rest/v1/wma_state?id=eq.main`, {
-          method: 'PATCH',
-          headers: {
-            'apikey': cloudConfig.anonKey,
-            'Authorization': `Bearer ${cloudConfig.anonKey}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({ payload, updated_at: new Date().toISOString() })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        await setDoc(STATE_DOC_REF, payload, { merge: true });
         updateCloudStatusIndicators('connected');
-        if (notify) showToast('Dados sincronizados com a nuvem!', 'success');
+        if (notify) showToast('Sincronizado com o Firebase!', 'success');
       } catch (err) {
+        console.error('Firebase push error:', err);
         updateCloudStatusIndicators('error');
-        if (notify) showToast('Falha ao conectar ao Supabase. Verifique URL/Key.', 'error');
+        if (notify) showToast('Erro ao salvar no Firebase: ' + err.message, 'error');
       }
     }
 
-    async function pullFromSupabaseCloud(notify = false) {
-      if (!cloudConfig.url || !cloudConfig.anonKey) return false;
+    function applyRemoteDataToLocal(remote) {
+      if (!remote) return;
+      isApplyingRemoteSnapshot = true;
+      try {
+        if (remote.companyProfile) {
+          companyProfile = { ...DEFAULT_COMPANY_PROFILE, ...remote.companyProfile };
+          if (!companyProfile.logoDataUrl) companyProfile.logoDataUrl = DEFAULT_COMPANY_LOGO_DATA_URL;
+          localStorage.setItem(STORAGE_KEYS.COMPANY, JSON.stringify(companyProfile));
+        }
+        if (Array.isArray(remote.operators) && remote.operators.length > 0) {
+          operators = remote.operators;
+          localStorage.setItem(STORAGE_KEYS.OPERATORS, JSON.stringify(operators));
+        }
+        if (Array.isArray(remote.emailTemplates) && remote.emailTemplates.length > 0) {
+          emailTemplates = remote.emailTemplates;
+          localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(emailTemplates));
+        }
+        if (Array.isArray(remote.clients) && remote.clients.length > 0) {
+          clients = remote.clients;
+          localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
+        }
+        if (Array.isArray(remote.services) && remote.services.length > 0) {
+          services = remote.services;
+          localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
+        }
+        if (Array.isArray(remote.historyList) && remote.historyList.length > 0) {
+          historyList = remote.historyList;
+          localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
+        }
+        if (Array.isArray(remote.auditLogs)) {
+          auditLogs = remote.auditLogs;
+          localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(auditLogs));
+        }
+        applyCompanyBrandingToUI();
+        populateGeneratorDropdowns();
+        renderHistoryTable();
+        if (!document.getElementById('view-clients').classList.contains('hidden')) renderClientsTable();
+        if (!document.getElementById('view-services').classList.contains('hidden')) renderServicesTable();
+        if (!document.getElementById('view-operators').classList.contains('hidden')) renderOperatorsTable();
+        if (!document.getElementById('view-logs').classList.contains('hidden')) renderAuditLogsTable();
+      } finally {
+        isApplyingRemoteSnapshot = false;
+      }
+    }
+
+    async function initFirebaseSyncAndAuthCheck(fbUser) {
       updateCloudStatusIndicators('syncing');
       try {
-        const res = await fetch(`${cloudConfig.url}/rest/v1/wma_state?id=eq.main&select=payload`, {
-          headers: {
-            'apikey': cloudConfig.anonKey,
-            'Authorization': `Bearer ${cloudConfig.anonKey}`
+        const snap = await getDoc(STATE_DOC_REF);
+        if (snap.exists()) {
+          applyRemoteDataToLocal(snap.data());
+        } else {
+          // Primeira vez: sobe os dados iniciais para o Firebase
+          await pushToFirebaseCloud(false);
+        }
+
+        // Listener em tempo real entre celular e computador
+        if (unsubscribeFirestore) unsubscribeFirestore();
+        unsubscribeFirestore = onSnapshot(STATE_DOC_REF, (docSnap) => {
+          if (docSnap.exists() && !docSnap.metadata.hasPendingWrites) {
+            applyRemoteDataToLocal(docSnap.data());
+            updateCloudStatusIndicators('connected');
           }
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = await res.json();
-        const remote = rows && rows[0] && rows[0].payload;
-        if (remote && Object.keys(remote).length > 0) {
-          if (remote.companyProfile) {
-            companyProfile = { ...DEFAULT_COMPANY_PROFILE, ...remote.companyProfile };
-            localStorage.setItem(STORAGE_KEYS.COMPANY, JSON.stringify(companyProfile));
-          }
-          if (Array.isArray(remote.operators) && remote.operators.length > 0) {
-            operators = remote.operators;
-            localStorage.setItem(STORAGE_KEYS.OPERATORS, JSON.stringify(operators));
-          }
-          if (Array.isArray(remote.emailTemplates) && remote.emailTemplates.length > 0) {
-            emailTemplates = remote.emailTemplates;
-            localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(emailTemplates));
-          }
-          if (Array.isArray(remote.clients) && remote.clients.length > 0) {
-            clients = remote.clients;
-            localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
-          }
-          if (Array.isArray(remote.services) && remote.services.length > 0) {
-            services = remote.services;
-            localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
-          }
-          if (Array.isArray(remote.historyList) && remote.historyList.length > 0) {
-            historyList = remote.historyList;
-            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
-          }
-          if (Array.isArray(remote.auditLogs)) {
-            auditLogs = remote.auditLogs;
-            localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(auditLogs));
-          }
-          applyCompanyBrandingToUI();
-          renderLoginOperators();
-          syncStateToForm();
-          renderHistoryTable();
-        } else {
-          await pushToSupabaseCloud(false);
-        }
+
         updateCloudStatusIndicators('connected');
-        if (notify) showToast('Dados baixados da nuvem!', 'success');
-        return true;
       } catch (err) {
+        console.error('Firestore init error:', err);
         updateCloudStatusIndicators('error');
-        if (notify) showToast('Erro ao baixar dados do Supabase.', 'error');
-        return false;
       }
+
+      // Verifica se o e-mail Google está autorizado
+      const emailLower = (fbUser.email || '').trim().toLowerCase();
+      let matchedOp = operators.find(o => (o.email || '').trim().toLowerCase() === emailLower);
+
+      if (!matchedOp && ROOT_ADMIN_EMAILS.includes(emailLower)) {
+        matchedOp = {
+          id: 'op_' + fbUser.uid.slice(0, 8),
+          name: fbUser.displayName || emailLower.split('@')[0],
+          role: emailLower === 'wma.serviceshome@gmail.com' ? 'Owner' : 'Operations Manager',
+          email: fbUser.email,
+          cell: '(475) 313-8552',
+          active: true,
+          isAdmin: true
+        };
+        operators.push(matchedOp);
+        await saveOperatorsDB();
+      }
+
+      if (!matchedOp || matchedOp.active === false) {
+        // Registra tentativa pendente para o admin ver e aprovar se quiser
+        if (!matchedOp) {
+          operators.push({
+            id: 'op_' + fbUser.uid.slice(0, 8),
+            name: fbUser.displayName || emailLower,
+            role: 'Pendente de Aprovação',
+            email: fbUser.email,
+            cell: '',
+            active: false,
+            isAdmin: false
+          });
+          await saveOperatorsDB();
+        }
+        await signOut(auth);
+        const errBanner = document.getElementById('login-error-banner');
+        errBanner.classList.remove('hidden');
+        document.getElementById('login-error-title').textContent = 'Acesso Pendente de Autorização';
+        document.getElementById('login-error-text').textContent = `O e-mail ${fbUser.email} ainda não foi liberado pelo administrador da WMA.`;
+        return;
+      }
+
+      document.getElementById('login-error-banner').classList.add('hidden');
+      currentUser = { ...matchedOp, photoURL: fbUser.photoURL || '' };
+      document.getElementById('login-screen').classList.add('hidden');
+      applyAuthenticatedUserUI();
+      recordAuditLog('LOGIN_GOOGLE', currentUser.name, `${currentUser.email} (${currentUser.role})`);
+      showToast(currentLang === 'pt' ? `Bem-vindo, ${currentUser.name}!` : `Welcome, ${currentUser.name}!`, 'success');
     }
 
-    function loadAllData() {
+    window.manualFirebaseSync = async function () {
+      await pushToFirebaseCloud(true);
+    };
+
+    window.handleGoogleSignIn = async function () {
+      const btn = document.getElementById('btn-google-signin');
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        console.error('Google Sign-In error:', err);
+        const errBanner = document.getElementById('login-error-banner');
+        errBanner.classList.remove('hidden');
+        document.getElementById('login-error-title').textContent = 'Erro ao conectar com Google';
+        document.getElementById('login-error-text').textContent = err.code === 'auth/unauthorized-domain'
+          ? 'Adicione o domínio do GitHub Pages em Authentication > Configurações > Domínios autorizados no Firebase.'
+          : err.message;
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    };
+
+    window.logoutOperator = async function () {
+      if (currentUser) {
+        recordAuditLog('LOGOUT', currentUser.name, 'Session ended');
+      }
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+        unsubscribeFirestore = null;
+      }
+      await signOut(auth);
+      currentUser = null;
+      document.getElementById('login-screen').classList.remove('hidden');
+    };
+
+    onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        await initFirebaseSyncAndAuthCheck(fbUser);
+      } else {
+        currentUser = null;
+        document.getElementById('login-screen').classList.remove('hidden');
+      }
+    });
+
+    function loadAllLocalCache() {
       try {
         const storedComp = JSON.parse(localStorage.getItem(STORAGE_KEYS.COMPANY) || 'null');
         companyProfile = storedComp ? { ...DEFAULT_COMPANY_PROFILE, ...storedComp } : { ...DEFAULT_COMPANY_PROFILE };
@@ -1914,12 +1935,12 @@
       }
     }
 
-    function saveOperatorsDB() { localStorage.setItem(STORAGE_KEYS.OPERATORS, JSON.stringify(operators)); pushToSupabaseCloud(false); }
-    function saveTemplatesDB() { localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(emailTemplates)); pushToSupabaseCloud(false); }
-    function saveClientsDB() { localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients)); pushToSupabaseCloud(false); }
-    function saveServicesDB() { localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services)); pushToSupabaseCloud(false); }
-    function saveHistoryDB() { localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList)); pushToSupabaseCloud(false); }
-    function saveLogsDB() { localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(auditLogs)); }
+    async function saveOperatorsDB() { localStorage.setItem(STORAGE_KEYS.OPERATORS, JSON.stringify(operators)); await pushToFirebaseCloud(false); }
+    async function saveTemplatesDB() { localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(emailTemplates)); await pushToFirebaseCloud(false); }
+    async function saveClientsDB() { localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients)); await pushToFirebaseCloud(false); }
+    async function saveServicesDB() { localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services)); await pushToFirebaseCloud(false); }
+    async function saveHistoryDB() { localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList)); await pushToFirebaseCloud(false); }
+    async function saveLogsDB() { localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(auditLogs)); await pushToFirebaseCloud(false); }
 
     // ==================== HELPERS & US DATE (MM/DD/YYYY) ====================
     function escapeHtml(str) {
@@ -1954,7 +1975,7 @@
       return `${yyyy}-${mm}-${dd}`;
     }
 
-    function handleUSDateTextInput(el) {
+    window.handleUSDateTextInput = function (el) {
       const digits = el.value.replace(/\D/g, '').slice(0, 8);
       if (digits.length <= 2) el.value = digits;
       else if (digits.length <= 4) el.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
@@ -1966,9 +1987,9 @@
         document.getElementById('input-doc-date-picker').value = iso;
         renderLivePreview();
       }
-    }
+    };
 
-    function normalizeUSDateTextInput(el) {
+    window.normalizeUSDateTextInput = function (el) {
       const iso = usDateToIso(el.value);
       if (iso) {
         currentDoc.date = iso;
@@ -1977,37 +1998,29 @@
       } else if (currentDoc.date) {
         el.value = isoToUSDate(currentDoc.date);
       }
-    }
+    };
 
-    function triggerHiddenDatePicker() {
+    window.triggerHiddenDatePicker = function () {
       const picker = document.getElementById('input-doc-date-picker');
       if (currentDoc.date) picker.value = currentDoc.date;
-      if (typeof picker.showPicker === 'function') {
-        picker.showPicker();
-      } else {
-        picker.click();
-      }
-    }
+      if (typeof picker.showPicker === 'function') picker.showPicker();
+      else picker.click();
+    };
 
-    function handleHiddenDatePicked(isoVal) {
+    window.handleHiddenDatePicked = function (isoVal) {
       if (!isoVal) return;
       currentDoc.date = isoVal;
       document.getElementById('input-doc-date-us').value = isoToUSDate(isoVal);
       renderLivePreview();
-    }
+    };
 
-    function applyUSPhoneMask(inputEl) {
+    window.applyUSPhoneMask = function (inputEl) {
       const digits = inputEl.value.replace(/\D/g, '').slice(0, 10);
-      if (digits.length === 0) {
-        inputEl.value = '';
-      } else if (digits.length <= 3) {
-        inputEl.value = `(${digits}`;
-      } else if (digits.length <= 6) {
-        inputEl.value = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
-      } else {
-        inputEl.value = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-      }
-    }
+      if (digits.length === 0) inputEl.value = '';
+      else if (digits.length <= 3) inputEl.value = `(${digits}`;
+      else if (digits.length <= 6) inputEl.value = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+      else inputEl.value = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+    };
 
     function isValidEmail(email) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
@@ -2044,86 +2057,26 @@
         target,
         details
       });
-      if (auditLogs.length > 500) auditLogs = auditLogs.slice(0, 500);
+      if (auditLogs.length > 300) auditLogs = auditLogs.slice(0, 300);
       saveLogsDB();
-    }
-
-    // ==================== LOGIN & RBAC ====================
-    function renderLoginOperators() {
-      const cardsEl = document.getElementById('login-operator-cards');
-      const selectEl = document.getElementById('login-operator-select');
-      if (!operators || operators.length === 0) {
-        operators = JSON.parse(JSON.stringify(DEFAULT_OPERATORS));
-        saveOperatorsDB();
-      }
-      if (!operators.some(o => o.id === selectedLoginOpId)) {
-        selectedLoginOpId = operators[0].id;
-      }
-
-      cardsEl.innerHTML = operators.map(op => {
-        const active = op.id === selectedLoginOpId;
-        const initials = op.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-        return `
-          <button type="button" onclick="selectLoginOperator('${op.id}')" class="p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${active ? 'border-slate-900 bg-slate-900 text-white shadow-xs' : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800'}">
-            <div class="w-8 h-8 rounded-xl ${active ? 'bg-white/15 text-white' : 'bg-slate-200 text-slate-700'} text-xs font-black flex items-center justify-center shrink-0">${initials}</div>
-            <div class="min-w-0">
-              <span class="block text-xs font-extrabold truncate">${escapeHtml(op.name)}</span>
-              <span class="block text-[10px] ${active ? 'text-slate-300' : 'text-slate-500'} truncate">${escapeHtml(op.role)}</span>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      selectEl.innerHTML = operators.map(op => `<option value="${op.id}" ${op.id === selectedLoginOpId ? 'selected' : ''}>${escapeHtml(op.name)} — ${escapeHtml(op.role)}</option>`).join('');
-    }
-
-    function selectLoginOperator(opId) {
-      selectedLoginOpId = opId;
-      document.getElementById('login-error-banner').classList.add('hidden');
-      renderLoginOperators();
-      document.getElementById('login-pin-input').focus();
-    }
-
-    function handleLoginSubmit(e) {
-      e.preventDefault();
-      const pinVal = document.getElementById('login-pin-input').value.trim();
-      const op = operators.find(o => o.id === selectedLoginOpId);
-      const errBanner = document.getElementById('login-error-banner');
-
-      if (!op || op.pin !== pinVal) {
-        errBanner.classList.remove('hidden');
-        document.getElementById('login-error-text').textContent = currentLang === 'pt'
-          ? 'PIN incorreto para este operador. Verifique e tente novamente.'
-          : 'Incorrect PIN for this operator. Please try again.';
-        document.getElementById('login-pin-input').value = '';
-        document.getElementById('login-pin-input').focus();
-        return;
-      }
-
-      errBanner.classList.add('hidden');
-      document.getElementById('login-pin-input').value = '';
-      currentUser = { ...op };
-      document.getElementById('login-screen').classList.add('hidden');
-      applyAuthenticatedUserUI();
-      recordAuditLog('LOGIN', currentUser.name, `Role: ${currentUser.role}`);
-      showToast(currentLang === 'pt' ? `Bem-vindo, ${currentUser.name}!` : `Welcome, ${currentUser.name}!`, 'success');
-    }
-
-    function logoutOperator() {
-      if (currentUser) {
-        recordAuditLog('LOGOUT', currentUser.name, 'Session ended');
-      }
-      currentUser = null;
-      document.getElementById('login-error-banner').classList.add('hidden');
-      document.getElementById('login-pin-input').value = '';
-      renderLoginOperators();
-      document.getElementById('login-screen').classList.remove('hidden');
     }
 
     function applyAuthenticatedUserUI() {
       if (!currentUser) return;
       const initials = currentUser.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-      document.getElementById('header-user-avatar').textContent = initials;
+      const photoEl = document.getElementById('header-user-photo');
+      const avatarEl = document.getElementById('header-user-avatar');
+
+      if (currentUser.photoURL) {
+        photoEl.src = currentUser.photoURL;
+        photoEl.classList.remove('hidden');
+        avatarEl.classList.add('hidden');
+      } else {
+        avatarEl.textContent = initials;
+        avatarEl.classList.remove('hidden');
+        photoEl.classList.add('hidden');
+      }
+
       document.getElementById('header-user-name').textContent = currentUser.name;
       document.getElementById('header-user-role').textContent = currentUser.role;
 
@@ -2134,35 +2087,35 @@
       }
     }
 
-    // ==================== OWN PROFILE & CHANGE PIN MODALS ====================
-    function openOwnProfileModal() {
+    // ==================== OWN PROFILE MODAL ====================
+    window.openOwnProfileModal = function () {
       if (!currentUser) return;
       document.getElementById('own-profile-error').classList.add('hidden');
-      document.getElementById('profile-readonly-name').value = currentUser.name;
-      document.getElementById('profile-readonly-role').value = currentUser.role;
+      document.getElementById('profile-edit-name').value = currentUser.name || '';
+      document.getElementById('profile-readonly-role').value = currentUser.role || '';
       document.getElementById('profile-edit-email').value = currentUser.email || '';
       document.getElementById('profile-edit-cell').value = currentUser.cell || '';
       document.getElementById('own-profile-modal').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
-    }
+    };
 
-    function closeOwnProfileModal() {
+    window.closeOwnProfileModal = function () {
       document.getElementById('own-profile-modal').classList.add('hidden');
-    }
+    };
 
-    function saveOwnProfile() {
+    window.saveOwnProfile = async function () {
       if (!currentUser) return;
-      const email = document.getElementById('profile-edit-email').value.trim();
+      const name = document.getElementById('profile-edit-name').value.trim();
       const cell = document.getElementById('profile-edit-cell').value.trim();
       const errEl = document.getElementById('own-profile-error');
 
-      if (!isValidEmail(email)) {
-        errEl.textContent = currentLang === 'pt' ? 'Informe um endereço de e-mail válido.' : 'Please enter a valid email address.';
+      if (!name) {
+        errEl.textContent = 'Informe seu nome.';
         errEl.classList.remove('hidden');
         return;
       }
       if (!isValidUSPhone(cell)) {
-        errEl.textContent = currentLang === 'pt' ? 'O telefone deve ter 10 dígitos no formato (XXX) XXX-XXXX.' : 'Phone must have 10 digits formatted as (XXX) XXX-XXXX.';
+        errEl.textContent = 'O telefone deve ter 10 dígitos no formato (XXX) XXX-XXXX.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -2170,78 +2123,33 @@
       errEl.classList.add('hidden');
       const idx = operators.findIndex(o => o.id === currentUser.id);
       if (idx >= 0) {
-        operators[idx].email = email;
+        operators[idx].name = name;
         operators[idx].cell = cell;
-        currentUser = { ...operators[idx] };
-        saveOperatorsDB();
+        currentUser = { ...currentUser, name, cell };
+        await saveOperatorsDB();
       }
-      recordAuditLog('UPDATED_OWN_PROFILE', currentUser.name, `Email: ${email}, Cell: ${cell}`);
+      applyAuthenticatedUserUI();
+      recordAuditLog('UPDATED_OWN_PROFILE', currentUser.name, `Cell: ${cell}`);
       closeOwnProfileModal();
-      showToast(currentLang === 'pt' ? 'Perfil atualizado com sucesso!' : 'Profile updated!', 'success');
-    }
-
-    function openChangePinModal() {
-      document.getElementById('change-pin-error').classList.add('hidden');
-      document.getElementById('pin-current-input').value = '';
-      document.getElementById('pin-new-input').value = '';
-      document.getElementById('pin-confirm-input').value = '';
-      document.getElementById('change-pin-modal').classList.remove('hidden');
-    }
-
-    function closeChangePinModal() {
-      document.getElementById('change-pin-modal').classList.add('hidden');
-    }
-
-    function confirmPinChange() {
-      if (!currentUser) return;
-      const cur = document.getElementById('pin-current-input').value.trim();
-      const next1 = document.getElementById('pin-new-input').value.trim();
-      const next2 = document.getElementById('pin-confirm-input').value.trim();
-      const errEl = document.getElementById('change-pin-error');
-
-      if (cur !== currentUser.pin) {
-        errEl.textContent = currentLang === 'pt' ? 'O PIN atual está incorreto.' : 'Current PIN is incorrect.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (!/^\d{4,6}$/.test(next1)) {
-        errEl.textContent = currentLang === 'pt' ? 'O novo PIN deve conter de 4 a 6 números.' : 'New PIN must be 4 to 6 digits.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (next1 !== next2) {
-        errEl.textContent = currentLang === 'pt' ? 'A confirmação do novo PIN não coincide.' : 'New PIN confirmation does not match.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      const idx = operators.findIndex(o => o.id === currentUser.id);
-      if (idx >= 0) {
-        operators[idx].pin = next1;
-        currentUser.pin = next1;
-        saveOperatorsDB();
-      }
-      recordAuditLog('CHANGED_PIN', currentUser.name, 'Operator updated personal PIN');
-      closeChangePinModal();
-      showToast(currentLang === 'pt' ? 'PIN alterado com sucesso!' : 'PIN changed successfully!', 'success');
-    }
+      showToast('Perfil atualizado!', 'success');
+    };
 
     // ==================== NAVIGATION & DROPDOWNS ====================
-    function toggleTopDropdown(name) {
+    window.toggleTopDropdown = function (name) {
       const ids = ['cadastros', 'admin', 'user'];
       ids.forEach(id => {
         const el = document.getElementById(`menu-${id}`);
         if (id === name) el.classList.toggle('hidden');
         else el.classList.add('hidden');
       });
-    }
+    };
 
-    function closeAllTopDropdowns() {
+    window.closeAllTopDropdowns = function () {
       ['cadastros', 'admin', 'user'].forEach(id => {
         const el = document.getElementById(`menu-${id}`);
         if (el) el.classList.add('hidden');
       });
-    }
+    };
 
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#dropdown-cadastros-wrap') && !e.target.closest('#dropdown-admin-wrap') && !e.target.closest('#dropdown-user-wrap')) {
@@ -2249,9 +2157,9 @@
       }
     });
 
-    function switchTab(tab) {
+    window.switchTab = function (tab) {
       if (['company', 'operators', 'logs'].includes(tab) && !(currentUser && currentUser.isAdmin)) {
-        showToast(currentLang === 'pt' ? 'Acesso restrito a administradores.' : 'Admin access only.', 'error');
+        showToast('Acesso restrito a administradores.', 'error');
         return;
       }
       const views = ['generator', 'history', 'clients', 'services', 'company', 'logs', 'operators'];
@@ -2276,15 +2184,13 @@
       if (tab === 'logs') renderAuditLogsTable();
       if (tab === 'operators') renderOperatorsTable();
       if (window.lucide) lucide.createIcons();
-    }
+    };
 
     // ==================== LANGUAGE TOGGLE ====================
     const I18N = {
       pt: {
         login_subtitle: 'Acesso Restrito • Gerador de Proposals & Invoices',
-        login_select_op: 'Selecione o Operador',
-        login_pin_lbl: 'PIN de Acesso',
-        login_btn: 'Entrar no Sistema',
+        login_google_btn: 'Entrar com o Google',
         nav_generator: 'Gerador',
         nav_history: 'Histórico',
         nav_registers: 'Cadastros',
@@ -2299,7 +2205,7 @@
         menu_import_sheets: 'Importar Planilha / CSV',
         menu_export_json: 'Exportar Backup JSON',
         menu_import_json: 'Restaurar Backup JSON',
-        menu_logout: 'Sair / Trocar Operador',
+        menu_logout: 'Sair da Conta Google',
         btn_new_doc: '+ Novo',
         lbl_date: 'Data (MM/DD/YYYY)',
         sec_client_project: 'Cliente & Projeto',
@@ -2323,9 +2229,7 @@
       },
       en: {
         login_subtitle: 'Restricted Access • Proposal & Invoice Generator',
-        login_select_op: 'Select Operator',
-        login_pin_lbl: 'Access PIN',
-        login_btn: 'Sign In',
+        login_google_btn: 'Sign in with Google',
         nav_generator: 'Generator',
         nav_history: 'History',
         nav_registers: 'Registers',
@@ -2340,7 +2244,7 @@
         menu_import_sheets: 'Import Spreadsheet / CSV',
         menu_export_json: 'Export JSON Backup',
         menu_import_json: 'Restore JSON Backup',
-        menu_logout: 'Sign Out / Switch User',
+        menu_logout: 'Sign Out of Google',
         btn_new_doc: '+ New',
         lbl_date: 'Date (MM/DD/YYYY)',
         sec_client_project: 'Client & Project',
@@ -2364,7 +2268,7 @@
       }
     };
 
-    function toggleLanguage() {
+    window.toggleLanguage = function () {
       currentLang = currentLang === 'pt' ? 'en' : 'pt';
       const pill = document.getElementById('lang-slider-pill');
       pill.style.transform = currentLang === 'en' ? 'translateX(36px)' : 'translateX(0px)';
@@ -2375,7 +2279,7 @@
           el.textContent = I18N[currentLang][key];
         }
       });
-    }
+    };
 
     // ==================== BRANDING & COMPANY SETTINGS ====================
     function applyCompanyBrandingToUI() {
@@ -2414,46 +2318,46 @@
       updateCompanyMiniPreview();
     }
 
-    function handleCompanyLogoUpload(e) {
+    window.handleCompanyLogoUpload = function (e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         companyProfile.logoDataUrl = reader.result;
         localStorage.setItem(STORAGE_KEYS.COMPANY, JSON.stringify(companyProfile));
-        pushToSupabaseCloud(false);
+        await pushToFirebaseCloud(false);
         applyCompanyBrandingToUI();
         recordAuditLog('UPDATED_LOGO', companyProfile.shortName, 'Uploaded custom company logo');
         showToast('Logo atualizado!', 'success');
       };
       reader.readAsDataURL(file);
-    }
+    };
 
-    function restoreDefaultCompanyLogo() {
+    window.restoreDefaultCompanyLogo = async function () {
       companyProfile.logoDataUrl = DEFAULT_COMPANY_LOGO_DATA_URL;
       localStorage.setItem(STORAGE_KEYS.COMPANY, JSON.stringify(companyProfile));
-      pushToSupabaseCloud(false);
+      await pushToFirebaseCloud(false);
       applyCompanyBrandingToUI();
       showToast('Logo padrão restaurado!', 'info');
-    }
+    };
 
-    function insertFooterTag(tag) {
+    window.insertFooterTag = function (tag) {
       const inp = document.getElementById('comp-footer-template');
       const start = inp.selectionStart || inp.value.length;
       inp.value = inp.value.slice(0, start) + tag + inp.value.slice(start);
-    }
+    };
 
-    function insertSignatureTag(tag) {
+    window.insertSignatureTag = function (tag) {
       const ta = document.getElementById('comp-signature-template');
       const start = ta.selectionStart || ta.value.length;
       ta.value = ta.value.slice(0, start) + tag + ta.value.slice(start);
       updateCompanyMiniPreview();
-    }
+    };
 
-    function resetDefaultSignatureTemplate() {
+    window.resetDefaultSignatureTemplate = function () {
       document.getElementById('comp-signature-template').value = DEFAULT_COMPANY_PROFILE.signatureTemplate;
       updateCompanyMiniPreview();
-    }
+    };
 
     function renderResolvedSignature(templateOverride) {
       const op = currentUser || operators[0] || DEFAULT_OPERATORS[0];
@@ -2477,12 +2381,12 @@
       return { html, plainText };
     }
 
-    function updateCompanyMiniPreview() {
+    window.updateCompanyMiniPreview = function () {
       const tpl = document.getElementById('comp-signature-template').value;
       document.getElementById('comp-sig-live-preview').innerHTML = renderResolvedSignature(tpl).html;
-    }
+    };
 
-    function saveCompanySettings() {
+    window.saveCompanySettings = async function () {
       const isAdmin = !!(currentUser && currentUser.isAdmin);
       companyProfile.legalName = document.getElementById('comp-legal-name').value.trim() || DEFAULT_COMPANY_PROFILE.legalName;
       companyProfile.shortName = document.getElementById('comp-short-name').value.trim() || DEFAULT_COMPANY_PROFILE.shortName;
@@ -2501,11 +2405,11 @@
       }
 
       localStorage.setItem(STORAGE_KEYS.COMPANY, JSON.stringify(companyProfile));
-      pushToSupabaseCloud(false);
+      await pushToFirebaseCloud(false);
       applyCompanyBrandingToUI();
       recordAuditLog('UPDATED_COMPANY_SETTINGS', companyProfile.shortName, 'Updated company profile & templates');
       showToast('Configurações salvas!', 'success');
-    }
+    };
 
     // ==================== ADMIN EMAIL TEMPLATES ====================
     function renderCompanyEmailTemplatesList() {
@@ -2531,16 +2435,16 @@
       `).join('');
     }
 
-    function resetEmailTemplateEditor() {
+    window.resetEmailTemplateEditor = function () {
       document.getElementById('tpl-edit-id').value = '';
       document.getElementById('tpl-form-name').value = '';
       document.getElementById('tpl-form-category').value = 'PROPOSAL';
       document.getElementById('tpl-form-subject').value = '';
       document.getElementById('tpl-form-body').value = '';
       document.getElementById('tpl-form-is-default').checked = false;
-    }
+    };
 
-    function editEmailTemplate(id) {
+    window.editEmailTemplate = function (id) {
       const t = emailTemplates.find(x => x.id === id);
       if (!t) return;
       document.getElementById('tpl-edit-id').value = t.id;
@@ -2549,9 +2453,9 @@
       document.getElementById('tpl-form-subject').value = t.subject;
       document.getElementById('tpl-form-body').value = t.body;
       document.getElementById('tpl-form-is-default').checked = !!t.isDefault;
-    }
+    };
 
-    function saveEmailTemplateForm() {
+    window.saveEmailTemplateForm = async function () {
       if (!currentUser || !currentUser.isAdmin) return;
       const editId = document.getElementById('tpl-edit-id').value;
       const name = document.getElementById('tpl-form-name').value.trim();
@@ -2573,26 +2477,26 @@
       } else {
         emailTemplates.push({ id: 'tpl_' + Date.now(), name, category, subject, body, isDefault });
       }
-      saveTemplatesDB();
+      await saveTemplatesDB();
       renderCompanyEmailTemplatesList();
       resetEmailTemplateEditor();
       showToast('Modelo de e-mail salvo!', 'success');
-    }
+    };
 
-    function deleteEmailTemplate(id) {
+    window.deleteEmailTemplate = async function (id) {
       if (!currentUser || !currentUser.isAdmin) return;
       emailTemplates = emailTemplates.filter(t => t.id !== id);
-      saveTemplatesDB();
+      await saveTemplatesDB();
       renderCompanyEmailTemplatesList();
-    }
+    };
 
-    function resetEmailTemplatesToDefaults() {
+    window.resetEmailTemplatesToDefaults = async function () {
       if (!currentUser || !currentUser.isAdmin) return;
       emailTemplates = JSON.parse(JSON.stringify(DEFAULT_EMAIL_TEMPLATES));
-      saveTemplatesDB();
+      await saveTemplatesDB();
       renderCompanyEmailTemplatesList();
       showToast('Modelos restaurados!', 'info');
-    }
+    };
 
     // ==================== GENERATOR & US LETTER PREVIEW ====================
     function getNextDocNumber(type) {
@@ -2617,18 +2521,14 @@
         services.map(s => `<option value="${s.id}">${escapeHtml(s.code)} — ${escapeHtml(s.name)} (${formatUSD(s.qty * s.unitPrice)})</option>`).join('');
     }
 
-    function setDocType(type) {
+    window.setDocType = function (type) {
       currentDoc.type = type;
-      if (type === 'PROPOSAL') {
-        currentDoc.poNum = '';
-      }
-      if (!currentDoc.uid) {
-        currentDoc.docNum = getNextDocNumber(type);
-      }
+      if (type === 'PROPOSAL') currentDoc.poNum = '';
+      if (!currentDoc.uid) currentDoc.docNum = getNextDocNumber(type);
       syncStateToForm();
-    }
+    };
 
-    function startNewBlankDocument() {
+    window.startNewBlankDocument = function () {
       const firstCli = clients[0] || DEFAULT_CLIENTS[0];
       currentDoc = {
         uid: '',
@@ -2657,9 +2557,9 @@
       };
       isCustomClientMode = false;
       syncStateToForm();
-    }
+    };
 
-    function onSelectClientPreset(uid) {
+    window.onSelectClientPreset = function (uid) {
       if (uid === '__CUSTOM__') {
         isCustomClientMode = true;
         currentDoc.clientUid = '__CUSTOM__';
@@ -2690,7 +2590,7 @@
 
       updateClientSummaryCard();
       renderLivePreview();
-    }
+    };
 
     function updateClientSummaryCard() {
       const summaryEl = document.getElementById('client-readonly-summary');
@@ -2711,7 +2611,6 @@
       const addrLine = [currentDoc.clientAddress, [currentDoc.clientCity, currentDoc.clientState].filter(Boolean).join(', '), currentDoc.clientZip].filter(Boolean).join(' ');
       document.getElementById('summary-client-addr').textContent = addrLine;
 
-      // Order CM before OC
       const contactsEl = document.getElementById('summary-contacts-row');
       if (currentDoc.clientType === 'personal') {
         contactsEl.innerHTML = currentDoc.personalEmail
@@ -2725,11 +2624,11 @@
       }
     }
 
-    function editSelectedClientInTab() {
+    window.editSelectedClientInTab = function () {
       const targetUid = currentDoc.clientUid;
       switchTab('clients');
       if (targetUid && targetUid !== '__CUSTOM__') editClientRow(targetUid);
-    }
+    };
 
     function syncStateToForm() {
       const isProp = currentDoc.type === 'PROPOSAL';
@@ -2746,7 +2645,6 @@
       document.getElementById('input-doc-date-picker').value = currentDoc.date || '';
       document.getElementById('input-doc-terms').value = currentDoc.terms;
 
-      // Proposal never receives Purchase Order #
       const poWrap = document.getElementById('po-input-wrapper');
       const termsWrap = document.getElementById('terms-input-wrapper');
       poWrap.classList.toggle('hidden', isProp);
@@ -2763,7 +2661,7 @@
       renderLivePreview();
     }
 
-    function syncFormToState() {
+    window.syncFormToState = function () {
       const isProp = currentDoc.type === 'PROPOSAL';
       currentDoc.docNum = document.getElementById('input-doc-num').value.trim();
       const parsedIso = usDateToIso(document.getElementById('input-doc-date-us').value);
@@ -2783,33 +2681,33 @@
         currentDoc.personalEmail = document.getElementById('input-custom-email').value.trim();
       }
       renderLivePreview();
-    }
+    };
 
-    function addServiceFromPreset(srvId) {
+    window.addServiceFromPreset = function (srvId) {
       const srv = services.find(s => s.id === srvId);
       if (!srv) return;
       currentDoc.items.push({ description: srv.description, qty: srv.qty, unitPrice: srv.unitPrice });
       renderItemsEditor();
       renderLivePreview();
-    }
+    };
 
-    function addBlankItem() {
+    window.addBlankItem = function () {
       currentDoc.items.push({ description: '', qty: 1, unitPrice: 0 });
       renderItemsEditor();
       renderLivePreview();
-    }
+    };
 
-    function removeDocItem(idx) {
+    window.removeDocItem = function (idx) {
       currentDoc.items.splice(idx, 1);
       renderItemsEditor();
       renderLivePreview();
-    }
+    };
 
-    function updateDocItem(idx, field, val) {
+    window.updateDocItem = function (idx, field, val) {
       if (!currentDoc.items[idx]) return;
       currentDoc.items[idx][field] = field === 'description' ? val : (parseFloat(val) || 0);
       renderLivePreview();
-    }
+    };
 
     function renderItemsEditor() {
       const container = document.getElementById('items-editor-list');
@@ -2836,11 +2734,11 @@
       `).join('');
     }
 
-    function insertNoteSnippet(snippet) {
+    window.insertNoteSnippet = function (snippet) {
       const el = document.getElementById('input-doc-notes');
       el.value = el.value ? `${el.value} | ${snippet}` : snippet;
       syncFormToState();
-    }
+    };
 
     function calcDocTotal(doc) {
       return (doc.items || []).reduce((sum, item) => sum + ((Number(item.qty) || 0) * (Number(item.unitPrice) || 0)), 0);
@@ -2849,7 +2747,6 @@
     function renderLivePreview() {
       const isProp = currentDoc.type === 'PROPOSAL';
 
-      // Header company info
       document.getElementById('prev-company-name').textContent = companyProfile.legalName;
       document.getElementById('prev-company-address').textContent = companyProfile.address;
       document.getElementById('prev-company-city-state-zip').textContent = `${companyProfile.city}, ${companyProfile.state} ${companyProfile.zip}`;
@@ -2862,7 +2759,6 @@
         webEl.classList.add('hidden');
       }
 
-      // Document Title & Number directly underneath
       const titleEl = document.getElementById('prev-doc-type-title');
       titleEl.textContent = isProp ? 'PROPOSAL' : 'INVOICE';
       titleEl.className = isProp
@@ -2870,7 +2766,6 @@
         : 'text-3xl font-black tracking-tight text-emerald-700 leading-none';
       document.getElementById('prev-header-doc-num').textContent = `#${currentDoc.docNum || '001'}`;
 
-      // Bill To: "9476 - Toll Brothers Inc" + Project Name ONLY underneath (no "Project: " prefix)
       const idPrefix = currentDoc.customerId && currentDoc.customerId.trim() ? `${currentDoc.customerId.trim()} - ` : '';
       document.getElementById('prev-client-name-line').textContent = `${idPrefix}${currentDoc.clientName || 'Client Name'}`;
 
@@ -2886,7 +2781,6 @@
       const cityStateZip = [currentDoc.clientCity, currentDoc.clientState].filter(Boolean).join(', ') + (currentDoc.clientZip ? ` ${currentDoc.clientZip}` : '');
       document.getElementById('prev-client-city-state-zip').textContent = cityStateZip;
 
-      // Right Metadata Box (Date, Terms, and Purchase Order # ONLY for INVOICE)
       document.getElementById('prev-meta-date-val').textContent = isoToUSDate(currentDoc.date);
       document.getElementById('prev-meta-terms-val').textContent = currentDoc.terms || 'Net 15 days';
 
@@ -2898,7 +2792,6 @@
         poRow.classList.add('hidden');
       }
 
-      // Items Table
       const tbody = document.getElementById('prev-items-tbody');
       tbody.innerHTML = currentDoc.items.map(item => {
         const lineTotal = (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
@@ -2912,7 +2805,6 @@
         `;
       }).join('');
 
-      // Subtotal (only if >= 2 items) & Framed Total Card
       const total = calcDocTotal(currentDoc);
       const subRow = document.getElementById('prev-subtotal-row');
       if (currentDoc.items.length >= 2) {
@@ -2928,7 +2820,6 @@
         : 'text-lg font-black text-emerald-700 tabular-nums';
       totalValEl.textContent = formatUSD(total);
 
-      // Notes
       const notesBox = document.getElementById('prev-notes-box');
       if (currentDoc.notes && currentDoc.notes.trim()) {
         notesBox.classList.remove('hidden');
@@ -2937,7 +2828,6 @@
         notesBox.classList.add('hidden');
       }
 
-      // Footer
       const footerTpl = companyProfile.footerTemplate || DEFAULT_COMPANY_PROFILE.footerTemplate;
       const footerRendered = footerTpl
         .replace(/\[DOC_TYPE\]/g, isProp ? 'proposal' : 'invoice')
@@ -2947,7 +2837,7 @@
       document.getElementById('prev-footer-message').textContent = footerRendered;
     }
 
-    function printSinglePagePDF() {
+    window.printSinglePagePDF = function () {
       const prevTitle = document.title;
       const typeLabel = currentDoc.type === 'PROPOSAL' ? 'Proposal' : 'Invoice';
       const poPart = (currentDoc.type === 'INVOICE' && currentDoc.poNum) ? ` - PO #${currentDoc.poNum}` : '';
@@ -2956,9 +2846,9 @@
       recordAuditLog('EXPORTED_PDF', `${currentDoc.type} #${currentDoc.docNum}`, document.title);
       window.print();
       setTimeout(() => { document.title = prevTitle; }, 500);
-    }
+    };
 
-    function saveDocumentToHistory(silent = false) {
+    window.saveDocumentToHistory = async function (silent = false) {
       syncFormToState();
       if (!currentDoc.uid) {
         currentDoc.uid = 'doc_' + Date.now();
@@ -2970,12 +2860,12 @@
         else historyList.unshift(JSON.parse(JSON.stringify(currentDoc)));
         recordAuditLog('UPDATED_DOCUMENT', `${currentDoc.type} #${currentDoc.docNum}`, `Total: ${formatUSD(calcDocTotal(currentDoc))}`);
       }
-      saveHistoryDB();
+      await saveHistoryDB();
       updateOverdueCounters();
-      if (!silent) showToast('Documento salvo no Histórico!', 'success');
-    }
+      if (!silent) showToast('Documento salvo no Firebase!', 'success');
+    };
 
-    function convertProposalToInvoice() {
+    window.convertProposalToInvoice = function () {
       currentDoc.uid = '';
       currentDoc.type = 'INVOICE';
       currentDoc.docNum = getNextDocNumber('INVOICE');
@@ -2985,10 +2875,10 @@
       document.getElementById('input-doc-po').focus();
       recordAuditLog('CONVERTED_TO_INVOICE', `Invoice #${currentDoc.docNum}`, `Converted from Proposal`);
       showToast(`Convertido para Invoice #${currentDoc.docNum}. Informe o PO #.`, 'info');
-    }
+    };
 
-    // ==================== TWO-STEP WEEK PICKER (MON-FRI MM/DD/YYYY) ====================
-    function openWeekPickerModal(itemIdx = 0) {
+    // ==================== TWO-STEP WEEK PICKER ====================
+    window.openWeekPickerModal = function (itemIdx = 0) {
       if (!currentDoc.items || currentDoc.items.length === 0) addBlankItem();
       document.getElementById('week-target-item-idx').value = itemIdx;
       const base = currentDoc.date || new Date().toISOString().slice(0, 10);
@@ -2996,11 +2886,11 @@
       computeWeekRange(base);
       backToWeekStep1();
       document.getElementById('week-picker-modal').classList.remove('hidden');
-    }
+    };
 
-    function closeWeekPickerModal() {
+    window.closeWeekPickerModal = function () {
       document.getElementById('week-picker-modal').classList.add('hidden');
-    }
+    };
 
     function computeWeekRange(isoDate) {
       if (!isoDate) return;
@@ -3022,26 +2912,26 @@
       document.getElementById('week-prefix-preview').textContent = `Week ${startStr} to ${endStr}:`;
     }
 
-    function handleWeekDayPicked(val) {
+    window.handleWeekDayPicked = function (val) {
       if (!val) return;
       computeWeekRange(val);
       advanceToWeekConfirmation();
-    }
+    };
 
-    function advanceToWeekConfirmation() {
+    window.advanceToWeekConfirmation = function () {
       const val = document.getElementById('week-reference-date').value;
       if (!val) return;
       computeWeekRange(val);
       document.getElementById('week-step-1').classList.add('hidden');
       document.getElementById('week-step-2').classList.remove('hidden');
-    }
+    };
 
-    function backToWeekStep1() {
+    window.backToWeekStep1 = function () {
       document.getElementById('week-step-2').classList.add('hidden');
       document.getElementById('week-step-1').classList.remove('hidden');
-    }
+    };
 
-    function applyWeekPrefixToItem() {
+    window.applyWeekPrefixToItem = function () {
       const idx = parseInt(document.getElementById('week-target-item-idx').value, 10) || 0;
       const prefix = document.getElementById('week-prefix-preview').textContent;
       if (!currentDoc.items[idx]) return;
@@ -3052,10 +2942,10 @@
       renderLivePreview();
       closeWeekPickerModal();
       showToast('Semana aplicada!', 'success');
-    }
+    };
 
     // ==================== SMART EMAIL MODAL ====================
-    function openEmailModal() {
+    window.openEmailModal = function () {
       emailModalMode = 'single';
       const isProp = currentDoc.type === 'PROPOSAL';
       const isPersonal = currentDoc.clientType === 'personal';
@@ -3067,9 +2957,9 @@
       populateEmailModalTemplateSelector(cat, isPersonal);
       renderSelectedEmailTemplateContent();
       document.getElementById('email-modal').classList.remove('hidden');
-    }
+    };
 
-    function openMultiInvoiceFollowupModal() {
+    window.openMultiInvoiceFollowupModal = function () {
       const selectedDocs = historyList.filter(d => selectedHistoryUids.has(d.uid) && d.type === 'INVOICE');
       if (selectedDocs.length === 0) return;
       emailModalMode = 'followup';
@@ -3079,7 +2969,7 @@
       populateEmailModalTemplateSelector('FOLLOWUP', false);
       renderSelectedEmailTemplateContent();
       document.getElementById('email-modal').classList.remove('hidden');
-    }
+    };
 
     function populateEmailModalTemplateSelector(category, isPersonal) {
       const sel = document.getElementById('email-modal-template-select');
@@ -3092,25 +2982,25 @@
       sel.innerHTML = (list.length > 0 ? list : emailTemplates).map(t => `<option value="${t.id}" ${t.id === activeEmailModalTemplateId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('');
     }
 
-    function onSelectEmailModalTemplate(id) {
+    window.onSelectEmailModalTemplate = function (id) {
       activeEmailModalTemplateId = id;
       renderSelectedEmailTemplateContent();
-    }
+    };
 
-    function toggleEmailSignatureInclusion() {
+    window.toggleEmailSignatureInclusion = function () {
       const checked = document.getElementById('email-modal-include-sig').checked;
       document.getElementById('email-sig-preview-wrapper').classList.toggle('opacity-40', !checked);
       updateMailtoHref();
-    }
+    };
 
-    function swapProposalRecipient() {
+    window.swapProposalRecipient = function () {
       proposalSendToOC = !proposalSendToOC;
       renderSelectedEmailTemplateContent();
-    }
+    };
 
-    function closeEmailModal() {
+    window.closeEmailModal = function () {
       document.getElementById('email-modal').classList.add('hidden');
-    }
+    };
 
     function renderSelectedEmailTemplateContent() {
       const sig = renderResolvedSignature();
@@ -3194,28 +3084,28 @@
       return `${body}\n\n${renderResolvedSignature().plainText}`;
     }
 
-    function updateMailtoHref() {
+    window.updateMailtoHref = function () {
       const to = encodeURIComponent(document.getElementById('email-modal-to').value.trim());
       const cc = encodeURIComponent(document.getElementById('email-modal-cc').value.trim());
       const sub = encodeURIComponent(document.getElementById('email-modal-subject').value);
       const body = encodeURIComponent(getComposedEmailText());
       document.getElementById('email-modal-mailto').href = `mailto:${to}?subject=${sub}&body=${body}${cc ? `&cc=${cc}` : ''}`;
-    }
+    };
 
-    function markCurrentDocumentAsSent() {
+    window.markCurrentDocumentAsSent = async function () {
       if (emailModalMode === 'followup') return;
-      if (!currentDoc.uid) saveDocumentToHistory(true);
+      if (!currentDoc.uid) await saveDocumentToHistory(true);
       currentDoc.status = 'sent';
       const idx = historyList.findIndex(d => d.uid === currentDoc.uid);
       if (idx >= 0) {
         historyList[idx].status = 'sent';
-        saveHistoryDB();
+        await saveHistoryDB();
         renderHistoryTable();
       }
       recordAuditLog('SENT_EMAIL', `${currentDoc.type} #${currentDoc.docNum}`, `To: ${document.getElementById('email-modal-to').value}`);
-    }
+    };
 
-    function copyEmailAndAction() {
+    window.copyEmailAndAction = async function () {
       const text = `Subject: ${document.getElementById('email-modal-subject').value}\n\n${getComposedEmailText()}`;
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -3223,10 +3113,10 @@
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      markCurrentDocumentAsSent();
+      await markCurrentDocumentAsSent();
       closeEmailModal();
       showToast('E-mail copiado!', 'success');
-    }
+    };
 
     // ==================== HISTORY & FINANCIAL DASHBOARD ====================
     function isInvoiceOverdue(doc) {
@@ -3242,7 +3132,7 @@
 
     function updateOverdueCounters() {
       let monthBilled = 0, awaiting = 0, overdueAmt = 0, overdueCnt = 0, paidTotal = 0;
-      const currentYM = '2026-12';
+      const currentYM = new Date().toISOString().slice(0, 7);
 
       historyList.forEach(d => {
         if (d.type !== 'INVOICE') return;
@@ -3269,7 +3159,6 @@
       navBadge.textContent = overdueCnt;
       navBadge.classList.toggle('hidden', overdueCnt === 0);
 
-      // Jobsite Breakdown
       const byProject = {};
       historyList.filter(d => d.type === 'INVOICE').forEach(d => {
         const key = d.project || d.clientName || 'Outros';
@@ -3286,7 +3175,7 @@
         `).join('');
     }
 
-    function setHistoryFilter(filter) {
+    window.setHistoryFilter = function (filter) {
       activeHistoryFilter = filter;
       document.querySelectorAll('.hfilter-btn').forEach(btn => {
         const active = btn.getAttribute('data-hfilter') === filter;
@@ -3295,9 +3184,9 @@
           : 'hfilter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700';
       });
       renderHistoryTable();
-    }
+    };
 
-    function renderHistoryTable() {
+    window.renderHistoryTable = function () {
       updateOverdueCounters();
       const q = (document.getElementById('history-search-input').value || '').toLowerCase();
       const filtered = historyList.filter(d => {
@@ -3347,27 +3236,27 @@
         `;
       }).join('');
       updateMultiFollowupButton();
-    }
+    };
 
-    function toggleHistorySelection(uid, isChecked) {
+    window.toggleHistorySelection = function (uid, isChecked) {
       if (isChecked) selectedHistoryUids.add(uid);
       else selectedHistoryUids.delete(uid);
       updateMultiFollowupButton();
-    }
+    };
 
-    function toggleSelectAllVisibleInvoices(isChecked) {
+    window.toggleSelectAllVisibleInvoices = function (isChecked) {
       historyList.filter(d => d.type === 'INVOICE').forEach(d => {
         if (isChecked) selectedHistoryUids.add(d.uid);
         else selectedHistoryUids.delete(d.uid);
       });
       renderHistoryTable();
-    }
+    };
 
-    function selectAllOpenInvoices() {
+    window.selectAllOpenInvoices = function () {
       selectedHistoryUids.clear();
       historyList.filter(d => d.type === 'INVOICE' && d.status !== 'paid').forEach(d => selectedHistoryUids.add(d.uid));
       renderHistoryTable();
-    }
+    };
 
     function updateMultiFollowupButton() {
       const btn = document.getElementById('btn-multi-followup');
@@ -3376,7 +3265,7 @@
       btn.textContent = `Gerar E-mail de Follow-up (${count})`;
     }
 
-    function loadHistoryDocIntoGenerator(uid) {
+    window.loadHistoryDocIntoGenerator = function (uid) {
       const found = historyList.find(d => d.uid === uid);
       if (!found) return;
       currentDoc = JSON.parse(JSON.stringify(found));
@@ -3384,20 +3273,20 @@
       isCustomClientMode = currentDoc.clientUid === '__CUSTOM__';
       switchTab('generator');
       syncStateToForm();
-    }
+    };
 
-    function markInvoicePaid(uid) {
+    window.markInvoicePaid = async function (uid) {
       const idx = historyList.findIndex(d => d.uid === uid);
       if (idx < 0) return;
       historyList[idx].status = 'paid';
-      saveHistoryDB();
+      await saveHistoryDB();
       recordAuditLog('MARKED_PAID', `Invoice #${historyList[idx].docNum}`, `Amount: ${formatUSD(calcDocTotal(historyList[idx]))}`);
       renderHistoryTable();
       showToast('Invoice marcada como Paga!', 'success');
-    }
+    };
 
     // ==================== CLIENTS CRUD ====================
-    function setClientFormType(type) {
+    window.setClientFormType = function (type) {
       clientFormType = type;
       document.getElementById('btn-ctype-corporate').className = type === 'corporate'
         ? 'py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white'
@@ -3407,17 +3296,17 @@
         : 'py-2 rounded-lg text-xs font-extrabold text-slate-600';
       document.getElementById('cf-corporate-contacts').classList.toggle('hidden', type !== 'corporate');
       document.getElementById('cf-personal-contacts').classList.toggle('hidden', type !== 'personal');
-    }
+    };
 
-    function resetClientForm() {
+    window.resetClientForm = function () {
       document.getElementById('client-edit-uid').value = '';
       ['cf-customer-id', 'cf-customer-name', 'cf-project-name', 'cf-address', 'cf-city', 'cf-state', 'cf-zip', 'cf-cm-name', 'cf-cm-email', 'cf-cm-phone', 'cf-oc-name', 'cf-oc-email', 'cf-oc-phone', 'cf-personal-email', 'cf-personal-phone'].forEach(id => {
         document.getElementById(id).value = '';
       });
       setClientFormType('corporate');
-    }
+    };
 
-    function saveClientForm() {
+    window.saveClientForm = async function () {
       const editUid = document.getElementById('client-edit-uid').value;
       const name = document.getElementById('cf-customer-name').value.trim();
       if (!name) {
@@ -3450,15 +3339,15 @@
       } else {
         clients.push(obj);
       }
-      saveClientsDB();
+      await saveClientsDB();
       populateGeneratorDropdowns();
       renderClientsTable();
       resetClientForm();
       recordAuditLog('SAVED_CLIENT', `${obj.customerId} - ${obj.name}`, obj.project || '');
       showToast('Cliente salvo!', 'success');
-    }
+    };
 
-    function editClientRow(uid) {
+    window.editClientRow = function (uid) {
       const c = clients.find(x => x.uid === uid);
       if (!c) return;
       document.getElementById('client-edit-uid').value = c.uid;
@@ -3478,16 +3367,16 @@
       document.getElementById('cf-oc-phone').value = c.ocPhone || '';
       document.getElementById('cf-personal-email').value = c.personalEmail || '';
       document.getElementById('cf-personal-phone').value = c.personalPhone || '';
-    }
+    };
 
-    function deleteClientRow(uid) {
+    window.deleteClientRow = async function (uid) {
       clients = clients.filter(c => c.uid !== uid);
-      saveClientsDB();
+      await saveClientsDB();
       populateGeneratorDropdowns();
       renderClientsTable();
-    }
+    };
 
-    function renderClientsTable() {
+    window.renderClientsTable = function () {
       const q = (document.getElementById('clients-search-input').value || '').toLowerCase();
       const filtered = clients.filter(c => `${c.customerId} ${c.name} ${c.project} ${c.city}`.toLowerCase().includes(q));
       const container = document.getElementById('clients-list-container');
@@ -3509,19 +3398,19 @@
           </div>
         </div>
       `).join('');
-    }
+    };
 
     // ==================== SERVICES CRUD ====================
-    function resetServiceForm() {
+    window.resetServiceForm = function () {
       document.getElementById('srv-edit-id').value = '';
       document.getElementById('srv-code').value = '';
       document.getElementById('srv-name').value = '';
       document.getElementById('srv-desc').value = '';
       document.getElementById('srv-qty').value = '40';
       document.getElementById('srv-price').value = '50';
-    }
+    };
 
-    function saveServiceForm() {
+    window.saveServiceForm = async function () {
       const editId = document.getElementById('srv-edit-id').value;
       const code = document.getElementById('srv-code').value.trim();
       const name = document.getElementById('srv-name').value.trim();
@@ -3540,14 +3429,14 @@
       } else {
         services.push(obj);
       }
-      saveServicesDB();
+      await saveServicesDB();
       populateGeneratorDropdowns();
       renderServicesTable();
       resetServiceForm();
       showToast('Serviço salvo!', 'success');
-    }
+    };
 
-    function editServiceRow(id) {
+    window.editServiceRow = function (id) {
       const s = services.find(x => x.id === id);
       if (!s) return;
       document.getElementById('srv-edit-id').value = s.id;
@@ -3556,14 +3445,14 @@
       document.getElementById('srv-desc').value = s.description;
       document.getElementById('srv-qty').value = s.qty;
       document.getElementById('srv-price').value = s.unitPrice;
-    }
+    };
 
-    function deleteServiceRow(id) {
+    window.deleteServiceRow = async function (id) {
       services = services.filter(s => s.id !== id);
-      saveServicesDB();
+      await saveServicesDB();
       populateGeneratorDropdowns();
       renderServicesTable();
-    }
+    };
 
     function renderServicesTable() {
       document.getElementById('services-list-container').innerHTML = services.map(s => `
@@ -3583,99 +3472,91 @@
     }
 
     // ==================== OPERATORS & AUDIT LOGS ====================
-    function resetOperatorForm() {
+    window.resetOperatorForm = function () {
       document.getElementById('op-edit-id').value = '';
       document.getElementById('op-form-name').value = '';
       document.getElementById('op-form-role').value = '';
       document.getElementById('op-form-email').value = '';
       document.getElementById('op-form-cell').value = '';
-      document.getElementById('op-form-pin').value = '';
+      document.getElementById('op-form-active').value = 'true';
       document.getElementById('op-form-admin').value = 'false';
-    }
+    };
 
-    function saveOperatorForm() {
+    window.saveOperatorForm = async function () {
       if (!currentUser || !currentUser.isAdmin) return;
       const editId = document.getElementById('op-edit-id').value;
       const name = document.getElementById('op-form-name').value.trim();
       const role = document.getElementById('op-form-role').value.trim();
       const email = document.getElementById('op-form-email').value.trim();
       const cell = document.getElementById('op-form-cell').value.trim();
-      const pin = document.getElementById('op-form-pin').value.trim();
+      const active = document.getElementById('op-form-active').value === 'true';
       const isAdmin = document.getElementById('op-form-admin').value === 'true';
 
-      if (!name || !role || !isValidEmail(email) || !isValidUSPhone(cell)) {
-        showToast('Verifique Nome, Cargo, E-mail e Celular (XXX) XXX-XXXX.', 'error');
+      if (!name || !role || !isValidEmail(email)) {
+        showToast('Verifique Nome, Cargo e E-mail Google.', 'error');
         return;
       }
 
       if (editId) {
         const idx = operators.findIndex(o => o.id === editId);
         if (idx >= 0) {
-          operators[idx] = {
-            ...operators[idx],
-            name,
-            role,
-            email,
-            cell,
-            pin: /^\d{4,6}$/.test(pin) ? pin : operators[idx].pin,
-            isAdmin
-          };
+          operators[idx] = { ...operators[idx], name, role, email, cell, active, isAdmin };
         }
       } else {
-        if (!/^\d{4,6}$/.test(pin)) {
-          showToast('Defina um PIN de 4 a 6 dígitos.', 'error');
-          return;
-        }
-        operators.push({ id: 'op_' + Date.now(), name, role, email, cell, pin, isAdmin });
+        operators.push({ id: 'op_' + Date.now(), name, role, email, cell, active, isAdmin });
       }
-      saveOperatorsDB();
+      await saveOperatorsDB();
       renderOperatorsTable();
       resetOperatorForm();
-      recordAuditLog('SAVED_OPERATOR', name, `Role: ${role}, Admin: ${isAdmin}`);
-      showToast('Operador salvo!', 'success');
-    }
+      recordAuditLog('SAVED_OPERATOR', name, `Email: ${email}, Active: ${active}, Admin: ${isAdmin}`);
+      showToast('Usuário salvo!', 'success');
+    };
 
-    function editOperatorRow(id) {
+    window.editOperatorRow = function (id) {
       const op = operators.find(o => o.id === id);
       if (!op) return;
       document.getElementById('op-edit-id').value = op.id;
-      document.getElementById('op-form-name').value = op.name;
-      document.getElementById('op-form-role').value = op.role;
-      document.getElementById('op-form-email').value = op.email;
-      document.getElementById('op-form-cell').value = op.cell;
-      document.getElementById('op-form-pin').value = '';
+      document.getElementById('op-form-name').value = op.name || '';
+      document.getElementById('op-form-role').value = op.role || '';
+      document.getElementById('op-form-email').value = op.email || '';
+      document.getElementById('op-form-cell').value = op.cell || '';
+      document.getElementById('op-form-active').value = op.active !== false ? 'true' : 'false';
       document.getElementById('op-form-admin').value = op.isAdmin ? 'true' : 'false';
-    }
+    };
 
-    function deleteOperatorRow(id) {
+    window.deleteOperatorRow = async function (id) {
       if (operators.length <= 1 || (currentUser && currentUser.id === id)) {
-        showToast('Não é possível excluir o operador logado.', 'error');
+        showToast('Não é possível excluir o usuário logado.', 'error');
         return;
       }
       operators = operators.filter(o => o.id !== id);
-      saveOperatorsDB();
+      await saveOperatorsDB();
       renderOperatorsTable();
-    }
+    };
 
     function renderOperatorsTable() {
-      document.getElementById('operators-list-container').innerHTML = operators.map(op => `
-        <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
+      document.getElementById('operators-list-container').innerHTML = operators.map(op => {
+        const isActive = op.active !== false;
+        return `
+        <div class="p-3.5 rounded-xl border ${isActive ? 'border-slate-200' : 'border-amber-300 bg-amber-50/40'} flex items-center justify-between gap-3 text-xs">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="font-extrabold text-slate-900">${escapeHtml(op.name)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isActive ? 'bg-blue-100 text-blue-800' : 'bg-amber-200 text-amber-900'}">${isActive ? 'Ativo' : 'Pendente'}</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${op.isAdmin ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${op.isAdmin ? 'Admin' : 'Padrão'}</span>
             </div>
-            <p class="text-[11px] text-slate-500">${escapeHtml(op.role)} • ${escapeHtml(op.email)} • ${escapeHtml(op.cell)}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(op.role)} • <strong>${escapeHtml(op.email)}</strong> ${op.cell ? `• ${escapeHtml(op.cell)}` : ''}</p>
           </div>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1 shrink-0">
             <button type="button" onclick="editOperatorRow('${op.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Editar</button>
             <button type="button" onclick="deleteOperatorRow('${op.id}')" class="px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 font-bold">✕</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
-    function renderAuditLogsTable() {
+    window.renderAuditLogsTable = function () {
       const q = (document.getElementById('logs-search-input').value || '').toLowerCase();
       const filtered = auditLogs.filter(l => `${l.operatorName} ${l.action} ${l.target} ${l.details}`.toLowerCase().includes(q));
       document.getElementById('logs-table-tbody').innerHTML = filtered.map(l => `
@@ -3687,9 +3568,9 @@
           <td class="py-2 px-2 text-slate-500">${escapeHtml(l.details)}</td>
         </tr>
       `).join('');
-    }
+    };
 
-    function exportAuditLogsCSV() {
+    window.exportAuditLogsCSV = function () {
       const rows = [['Timestamp', 'Operator', 'Action', 'Target', 'Details'], ...auditLogs.map(l => [l.timestamp, l.operatorName, l.action, l.target, l.details])];
       const csv = rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -3697,32 +3578,32 @@
       a.href = URL.createObjectURL(blob);
       a.download = `wma-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
-    }
+    };
 
     // ==================== BACKUP JSON & BULK IMPORT ====================
-    function exportBackupJSON() {
+    window.exportBackupJSON = function () {
       const payload = { companyProfile, operators, emailTemplates, clients, services, historyList, auditLogs };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `wma-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
-    }
+    };
 
-    function importBackupJSON(e) {
+    window.importBackupJSON = function (e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const data = JSON.parse(reader.result);
           if (data.companyProfile) { companyProfile = data.companyProfile; localStorage.setItem(STORAGE_KEYS.COMPANY, JSON.stringify(companyProfile)); }
-          if (Array.isArray(data.operators)) { operators = data.operators; saveOperatorsDB(); }
-          if (Array.isArray(data.emailTemplates)) { emailTemplates = data.emailTemplates; saveTemplatesDB(); }
-          if (Array.isArray(data.clients)) { clients = data.clients; saveClientsDB(); }
-          if (Array.isArray(data.services)) { services = data.services; saveServicesDB(); }
-          if (Array.isArray(data.historyList)) { historyList = data.historyList; saveHistoryDB(); }
-          pushToSupabaseCloud(false);
+          if (Array.isArray(data.operators)) { operators = data.operators; await saveOperatorsDB(); }
+          if (Array.isArray(data.emailTemplates)) { emailTemplates = data.emailTemplates; await saveTemplatesDB(); }
+          if (Array.isArray(data.clients)) { clients = data.clients; await saveClientsDB(); }
+          if (Array.isArray(data.services)) { services = data.services; await saveServicesDB(); }
+          if (Array.isArray(data.historyList)) { historyList = data.historyList; await saveHistoryDB(); }
+          await pushToFirebaseCloud(false);
           applyCompanyBrandingToUI();
           syncStateToForm();
           renderHistoryTable();
@@ -3732,18 +3613,18 @@
         }
       };
       reader.readAsText(file);
-    }
+    };
 
-    function openBulkImportModal() {
+    window.openBulkImportModal = function () {
       document.getElementById('bulk-import-textarea').value = '';
       document.getElementById('bulk-import-modal').classList.remove('hidden');
-    }
+    };
 
-    function closeBulkImportModal() {
+    window.closeBulkImportModal = function () {
       document.getElementById('bulk-import-modal').classList.add('hidden');
-    }
+    };
 
-    function processBulkSpreadsheetImport() {
+    window.processBulkSpreadsheetImport = async function () {
       const raw = document.getElementById('bulk-import-textarea').value.trim();
       const target = document.getElementById('bulk-import-target').value;
       if (!raw) return;
@@ -3771,26 +3652,31 @@
           imported++;
         }
       }
-      saveClientsDB();
+      await saveClientsDB();
       populateGeneratorDropdowns();
       renderClientsTable();
       closeBulkImportModal();
       showToast(`${imported} registro(s) importado(s)!`, 'success');
-    }
+    };
 
     // ==================== BOOTSTRAP ====================
-    window.addEventListener('DOMContentLoaded', async () => {
-      loadCloudConfig();
-      loadAllData();
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAllLocalCache();
       applyCompanyBrandingToUI();
-      renderLoginOperators();
       syncStateToForm();
       updateOverdueCounters();
       if (window.lucide) lucide.createIcons();
-      if (cloudConfig.url && cloudConfig.anonKey) {
-        await pullFromSupabaseCloud(false);
-      }
     });
+  </script>
+
+  <!-- Registro do PWA Service Worker (Android) -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .catch((err) => console.warn('Service Worker:', err));
+      });
+    }
   </script>
 </body>
 </html>
