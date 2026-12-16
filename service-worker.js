@@ -1,10 +1,14 @@
-const CACHE_NAME = 'wma-system-v1';
+const CACHE_NAME = 'wma-system-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './js/firebase.js',
+  './js/data.js',
+  './js/utils.js',
+  './js/app.js'
 ];
 
 // Instalação: salva os arquivos base em cache
