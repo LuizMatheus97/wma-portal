@@ -2,16 +2,13 @@ import {
   auth,
   GoogleAuthProvider,
   STATE_DOC_REF,
-  signInWithPopup,
+  signInWithCredential,
   signOut,
   onAuthStateChanged,
   getDoc,
   setDoc,
   onSnapshot
 } from './firebase.js';
-
-// COLE AQUI O SEU "ID DO CLIENTE DA WEB" DO FIREBASE CONSOLE:
-const GOOGLE_WEB_CLIENT_ID = "864621756816-0m0igvlhh8n3njdfgauvcuuc3cqq1e6f.apps.googleusercontent.com";
 
 import {
   DEFAULT_COMPANY_LOGO_DATA_URL,
@@ -36,6 +33,8 @@ import {
   showToast,
   calcDocTotal
 } from './utils.js';
+
+const GOOGLE_WEB_CLIENT_ID = "864621756816-0m0igvlhh8n3njdfgauvcuuc3cqq1e6f.apps.googleusercontent.com";
 
 window.applyUSPhoneMask = applyUSPhoneMask;
 
@@ -97,7 +96,7 @@ let currentDoc = {
   status: 'not_sent'
 };
 
-// ==================== FIREBASE CLOUD SYNC ====================
+// ==================== FIREBASE CLOUD SYNC & GIS LOGIN ====================
 function updateCloudStatusIndicators(state) {
   const loginStatus = document.getElementById('login-cloud-status');
   const headerDot = document.getElementById('header-cloud-dot');
@@ -116,6 +115,42 @@ function updateCloudStatusIndicators(state) {
     if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-red-500';
     if (headerLabel) headerLabel.textContent = 'Offline';
   }
+}
+
+async function handleGoogleCredentialResponse(response) {
+  try {
+    const credential = GoogleAuthProvider.credential(response.credential);
+    await signInWithCredential(auth, credential);
+  } catch (err) {
+    console.error('GIS Sign-In error:', err);
+    const errBanner = document.getElementById('login-error-banner');
+    errBanner.classList.remove('hidden');
+    document.getElementById('login-error-title').textContent = 'Erro ao conectar com Google';
+    document.getElementById('login-error-text').textContent = err.message;
+  }
+}
+
+function initGoogleSignInButton() {
+  const container = document.getElementById('google-gsi-btn-container');
+  if (!container || !window.google || !window.google.accounts) {
+    setTimeout(initGoogleSignInButton, 250);
+    return;
+  }
+  window.google.accounts.id.initialize({
+    client_id: GOOGLE_WEB_CLIENT_ID,
+    callback: handleGoogleCredentialResponse,
+    auto_select: false,
+    cancel_on_tap_outside: true
+  });
+  container.innerHTML = '';
+  window.google.accounts.id.renderButton(container, {
+    theme: 'filled_black',
+    size: 'large',
+    shape: 'pill',
+    width: 320,
+    text: 'signin_with',
+    logo_alignment: 'left'
+  });
 }
 
 async function pushToFirebaseCloud(notify = false) {
@@ -186,42 +221,6 @@ function applyRemoteDataToLocal(remote) {
   } finally {
     isApplyingRemoteSnapshot = false;
   }
-}
-
-async function handleGoogleCredentialResponse(response) {
-  try {
-    const credential = GoogleAuthProvider.credential(response.credential);
-    await signInWithCredential(auth, credential);
-  } catch (err) {
-    console.error('GIS Sign-In error:', err);
-    const errBanner = document.getElementById('login-error-banner');
-    errBanner.classList.remove('hidden');
-    document.getElementById('login-error-title').textContent = 'Erro ao conectar com Google';
-    document.getElementById('login-error-text').textContent = err.message;
-  }
-}
-
-function initGoogleSignInButton() {
-  const container = document.getElementById('google-gsi-btn-container');
-  if (!container || !window.google || !window.google.accounts) {
-    setTimeout(initGoogleSignInButton, 250);
-    return;
-  }
-  window.google.accounts.id.initialize({
-    client_id: GOOGLE_WEB_CLIENT_ID,
-    callback: handleGoogleCredentialResponse,
-    auto_select: false,
-    cancel_on_tap_outside: true
-  });
-  container.innerHTML = '';
-  window.google.accounts.id.renderButton(container, {
-    theme: 'filled_black',
-    size: 'large',
-    shape: 'pill',
-    width: 320,
-    text: 'signin_with',
-    logo_alignment: 'left'
-  });
 }
 
 async function initFirebaseSyncAndAuthCheck(fbUser) {
@@ -302,6 +301,9 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
   showToast(currentLang === 'pt' ? `Bem-vindo, ${currentUser.name}!` : `Welcome, ${currentUser.name}!`, 'success');
 }
 
+window.manualFirebaseSync = async function () {
+  await pushToFirebaseCloud(true);
+};
 
 window.logoutOperator = async function () {
   if (currentUser) recordAuditLog('LOGOUT', currentUser.name, 'Session ended');
@@ -310,8 +312,13 @@ window.logoutOperator = async function () {
     unsubscribeFirestore = null;
   }
   await signOut(auth);
+  if (window.google && window.google.accounts && window.google.accounts.id) {
+    window.google.accounts.id.disableAutoSelect();
+  }
   currentUser = null;
+  document.getElementById('login-error-banner').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
+  initGoogleSignInButton();
 };
 
 onAuthStateChanged(auth, async (fbUser) => {
@@ -320,6 +327,7 @@ onAuthStateChanged(auth, async (fbUser) => {
   } else {
     currentUser = null;
     document.getElementById('login-screen').classList.remove('hidden');
+    initGoogleSignInButton();
   }
 });
 
