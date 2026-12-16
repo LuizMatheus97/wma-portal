@@ -239,11 +239,10 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
       });
       await saveOperatorsDB();
     }
-    await signOut(auth);
     const errBanner = document.getElementById('login-error-banner');
     errBanner.classList.remove('hidden');
     document.getElementById('login-error-title').textContent = 'Acesso Pendente de Autorização';
-    document.getElementById('login-error-text').textContent = `O e-mail ${fbUser.email} ainda não foi liberado pelo administrador da WMA.`;
+    document.getElementById('login-error-text').innerHTML = `O e-mail <strong>${escapeHtml(fbUser.email)}</strong> aguarda liberação do administrador. <button type="button" onclick="logoutOperator()" class="underline font-extrabold ml-1">Sair / Trocar conta</button>`;
     return;
   }
 
@@ -264,14 +263,9 @@ window.handleGoogleSignIn = async function () {
   btn.disabled = true;
   btn.classList.add('opacity-70');
   try {
-    if (auth.currentUser) {
-      await signOut(auth);
-    }
-    const freshProvider = new GoogleAuthProvider();
-    freshProvider.setCustomParameters({
-      prompt: 'select_account'
-    });
-    await signInWithPopup(auth, freshProvider);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    await signInWithPopup(auth, provider);
   } catch (err) {
     console.error('Google Sign-In error:', err);
     if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
