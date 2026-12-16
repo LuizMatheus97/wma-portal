@@ -34,6 +34,8 @@ import {
   calcDocTotal
 } from './utils.js';
 
+import { createTimesheetController } from './timesheet.js';
+
 const GOOGLE_WEB_CLIENT_ID = "864621756816-0m0igvlhh8n3njdfgauvcuuc3cqq1e6f.apps.googleusercontent.com";
 
 window.applyUSPhoneMask = applyUSPhoneMask;
@@ -45,6 +47,7 @@ const STORAGE_KEYS = {
   CLIENTS: 'wma_clients_v10',
   SERVICES: 'wma_services_v10',
   HISTORY: 'wma_history_v10',
+  TIMESHEET: 'wma_timesheet_v1',
   LOGS: 'wma_logs_v10'
 };
 
@@ -54,6 +57,7 @@ let emailTemplates = [];
 let clients = [];
 let services = [];
 let historyList = [];
+let timesheetEntries = [];
 let auditLogs = [];
 
 let currentUser = null;
@@ -94,6 +98,81 @@ let currentDoc = {
     { description: 'Week 12/14/2026 to 12/18/2026: General labor, site clean up (interior/exterior), 1 labor', qty: 40, unitPrice: 50.00 }
   ],
   status: 'not_sent'
+};
+
+// ==================== TIMESHEET CONTROLLER BRIDGE ====================
+const timesheetCtrl = createTimesheetController({
+  getTimesheetEntries: () => timesheetEntries,
+  setTimesheetEntries: (list) => { timesheetEntries = list; },
+  persistTimesheet: async () => {
+    localStorage.setItem(STORAGE_KEYS.TIMESHEET, JSON.stringify(timesheetEntries));
+    await pushToFirebaseCloud(false);
+  },
+  getOperators: () => operators,
+  getClients: () => clients,
+  getHistoryList: () => historyList,
+  getCurrentUser: () => currentUser,
+  recordAuditLog: (action, target, details) => recordAuditLog(action, target, details),
+  openGeneratorWithHours: ({ clientUid, hours, startUS, endUS, jobsiteName }) => {
+    const cli = clients.find(c => c.uid === clientUid) || clients[0] || DEFAULT_CLIENTS[0];
+    currentDoc = {
+      uid: '',
+      type: 'INVOICE',
+      docNum: getNextDocNumber('INVOICE'),
+      date: new Date().toISOString().slice(0, 10),
+      terms: companyProfile.defaultTerms || 'Net 15 days',
+      poNum: '',
+      notes: '',
+      clientUid: cli.uid,
+      clientType: cli.type,
+      customerId: cli.customerId,
+      clientName: cli.name,
+      project: cli.project || jobsiteName,
+      clientAddress: cli.address,
+      clientCity: cli.city,
+      clientState: cli.state,
+      clientZip: cli.zip,
+      cmName: cli.cmName,
+      cmEmail: cli.cmEmail,
+      ocName: cli.ocName,
+      ocEmail: cli.ocEmail,
+      personalEmail: cli.personalEmail,
+      items: [
+        {
+          description: `Week ${startUS} to ${endUS}: General labor, site clean up (interior/exterior)`,
+          qty: hours,
+          unitPrice: 50.00
+        }
+      ],
+      status: 'not_sent'
+    };
+    isCustomClientMode = false;
+    switchTab('generator');
+    syncStateToForm();
+    document.getElementById('input-doc-po').focus();
+    showToast(`Invoice #${currentDoc.docNum} criada com ${hours}h! Informe o PO #.`, 'success');
+  }
+});
+
+window.tsResetForm = () => timesheetCtrl.resetForm();
+window.tsSetQuickHours = (h) => timesheetCtrl.setQuickHours(h);
+window.tsRefreshInvoices = () => timesheetCtrl.refreshInvoiceDropdownForJobsite();
+window.tsSaveEntry = () => timesheetCtrl.saveEntry();
+window.tsEditEntry = (id) => timesheetCtrl.editEntry(id);
+window.tsDeleteEntry = (id) => timesheetCtrl.deleteEntry(id);
+window.tsTogglePaid = (id) => timesheetCtrl.togglePaidStatus(id);
+window.tsSetFilterEmployee = (val) => timesheetCtrl.setFilterEmployee(val);
+window.tsSetFilterStatus = (val) => timesheetCtrl.setFilterStatus(val);
+window.tsRender = () => timesheetCtrl.render();
+window.tsSendToInvoice = () => timesheetCtrl.sendFilteredHoursToInvoice();
+
+window.handleTSDateInput = function (el) {
+  const digits = el.value.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) el.value = digits;
+  else if (digits.length <= 4) el.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  else el.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  const iso = usDateToIso(el.value);
+  if (iso) document.getElementById('ts-form-date-iso').value = iso;
 };
 
 // ==================== FIREBASE CLOUD SYNC & GIS LOGIN ====================
@@ -147,7 +226,7 @@ function initGoogleSignInButton() {
     theme: 'filled_black',
     size: 'large',
     shape: 'pill',
-    width: 320,
+    width: 310,
     text: 'signin_with',
     logo_alignment: 'left'
   });
@@ -164,6 +243,7 @@ async function pushToFirebaseCloud(notify = false) {
       clients,
       services,
       historyList,
+      timesheetEntries,
       auditLogs: auditLogs.slice(0, 300),
       updatedAt: new Date().toISOString(),
       updatedBy: auth.currentUser.email || ''
@@ -207,6 +287,10 @@ function applyRemoteDataToLocal(remote) {
       historyList = remote.historyList;
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
     }
+    if (Array.isArray(remote.timesheetEntries)) {
+      timesheetEntries = remote.timesheetEntries;
+      localStorage.setItem(STORAGE_KEYS.TIMESHEET, JSON.stringify(timesheetEntries));
+    }
     if (Array.isArray(remote.auditLogs)) {
       auditLogs = remote.auditLogs;
       localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(auditLogs));
@@ -214,6 +298,10 @@ function applyRemoteDataToLocal(remote) {
     applyCompanyBrandingToUI();
     populateGeneratorDropdowns();
     renderHistoryTable();
+    if (!document.getElementById('view-timesheet').classList.contains('hidden')) {
+      timesheetCtrl.populateDropdowns();
+      timesheetCtrl.render();
+    }
     if (!document.getElementById('view-clients').classList.contains('hidden')) renderClientsTable();
     if (!document.getElementById('view-services').classList.contains('hidden')) renderServicesTable();
     if (!document.getElementById('view-operators').classList.contains('hidden')) renderOperatorsTable();
@@ -256,9 +344,22 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
   const emailLower = (fbUser.email || '').trim().toLowerCase();
   let matchedOp = latestOperators.find(o => (o.email || '').trim().toLowerCase() === emailLower);
 
+  if (!matchedOp && ROOT_ADMIN_EMAILS.includes(emailLower)) {
+    matchedOp = {
+      id: 'op_' + fbUser.uid.slice(0, 8),
+      name: fbUser.displayName || emailLower.split('@')[0],
+      role: emailLower === 'wma.serviceshome@gmail.com' ? 'Owner' : 'Operations Manager',
+      email: fbUser.email,
+      cell: '(475) 313-8552',
+      active: true,
+      isAdmin: true
+    };
+    operators = [...latestOperators, matchedOp];
+    await saveOperatorsDB();
+  }
+
   if (!matchedOp || matchedOp.active === false) {
     if (!matchedOp) {
-      // Relê o banco diretamente para garantir que nenhum dado seja sobrescrito
       const freshSnap = await getDoc(STATE_DOC_REF);
       const currentDbOps = (freshSnap.exists() && Array.isArray(freshSnap.data().operators))
         ? freshSnap.data().operators
@@ -284,31 +385,7 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
     const errBanner = document.getElementById('login-error-banner');
     errBanner.classList.remove('hidden');
     document.getElementById('login-error-title').textContent = 'Acesso Pendente de Autorização';
-    document.getElementById('login-error-text').innerHTML = `O e-mail <strong>${escapeHtml(fbUser.email)}</strong> foi registrado e aguarda liberação do administrador. <button type="button" onclick="logoutOperator()" class="underline font-extrabold ml-1">Sair / Trocar conta</button>`;
-    return;
-  }
-
-
-  if (!matchedOp || matchedOp.active === false) {
-    if (!matchedOp) {
-      operators = [
-        ...latestOperators,
-        {
-          id: 'op_' + fbUser.uid.slice(0, 8),
-          name: fbUser.displayName || emailLower,
-          role: 'Pendente de Aprovação',
-          email: fbUser.email,
-          cell: '',
-          active: false,
-          isAdmin: false
-        }
-      ];
-      await saveOperatorsDB();
-    }
-    const errBanner = document.getElementById('login-error-banner');
-    errBanner.classList.remove('hidden');
-    document.getElementById('login-error-title').textContent = 'Acesso Pendente de Autorização';
-    document.getElementById('login-error-text').innerHTML = `O e-mail <strong>${escapeHtml(fbUser.email)}</strong> foi registrado e aguarda liberação do administrador. <button type="button" onclick="logoutOperator()" class="underline font-extrabold ml-1">Sair / Trocar conta</button>`;
+    document.getElementById('login-error-text').innerHTML = `O e-mail <strong>${escapeHtml(fbUser.email)}</strong> aguarda liberação do administrador. <button type="button" onclick="logoutOperator()" class="underline font-extrabold ml-1">Sair / Trocar conta</button>`;
     return;
   }
 
@@ -371,6 +448,9 @@ function loadAllLocalCache() {
     const storedHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || 'null');
     historyList = Array.isArray(storedHistory) && storedHistory.length > 0 ? storedHistory : buildImportedSeedHistory();
 
+    const storedTS = JSON.parse(localStorage.getItem(STORAGE_KEYS.TIMESHEET) || 'null');
+    timesheetEntries = Array.isArray(storedTS) ? storedTS : [];
+
     const storedLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || 'null');
     auditLogs = Array.isArray(storedLogs) ? storedLogs : [];
   } catch (err) {
@@ -380,6 +460,7 @@ function loadAllLocalCache() {
     clients = JSON.parse(JSON.stringify(DEFAULT_CLIENTS));
     services = JSON.parse(JSON.stringify(DEFAULT_SERVICES));
     historyList = buildImportedSeedHistory();
+    timesheetEntries = [];
     auditLogs = [];
   }
 }
@@ -575,36 +656,41 @@ window.switchTab = function (tab) {
     showToast('Acesso restrito a administradores.', 'error');
     return;
   }
-  const views = ['generator', 'history', 'clients', 'services', 'company', 'logs', 'operators'];
+  const views = ['generator', 'history', 'timesheet', 'clients', 'services', 'company', 'logs', 'operators'];
   views.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== tab);
   });
 
-  const genBtn = document.getElementById('tab-btn-generator');
-  const histBtn = document.getElementById('tab-btn-history');
-  if (genBtn) {
-    genBtn.className = tab === 'generator'
-      ? 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white'
-      : 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
-  }
-  if (histBtn) {
-    histBtn.className = tab === 'history'
-      ? 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white'
-      : 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
-  }
+  // Desktop Top Buttons
+  const desktopTabs = ['generator', 'history', 'timesheet'];
+  desktopTabs.forEach(t => {
+    const btn = document.getElementById(`tab-btn-${t}`);
+    if (btn) {
+      btn.className = tab === t
+        ? 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white'
+        : 'px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
+    }
+  });
 
+  // Mobile Bottom Bar Buttons
   const mGen = document.getElementById('m-tab-generator');
   const mHist = document.getElementById('m-tab-history');
+  const mTs = document.getElementById('m-tab-timesheet');
   const mCad = document.getElementById('m-tab-cadastros');
   const mAdm = document.getElementById('m-tab-admin');
 
-  if (mGen) mGen.className = `flex flex-col items-center justify-center gap-1 text-[11px] ${tab === 'generator' ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
-  if (mHist) mHist.className = `relative flex flex-col items-center justify-center gap-1 text-[11px] ${tab === 'history' ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
-  if (mCad) mCad.className = `flex flex-col items-center justify-center gap-1 text-[11px] ${['clients', 'services'].includes(tab) ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
-  if (mAdm) mAdm.className = `flex flex-col items-center justify-center gap-1 text-[11px] ${['company', 'operators', 'logs'].includes(tab) ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mGen) mGen.className = `flex flex-col items-center justify-center gap-1 text-[10px] ${tab === 'generator' ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mHist) mHist.className = `relative flex flex-col items-center justify-center gap-1 text-[10px] ${tab === 'history' ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mTs) mTs.className = `flex flex-col items-center justify-center gap-1 text-[10px] ${tab === 'timesheet' ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mCad) mCad.className = `flex flex-col items-center justify-center gap-1 text-[10px] ${['clients', 'services'].includes(tab) ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
+  if (mAdm) mAdm.className = `flex flex-col items-center justify-center gap-1 text-[10px] ${['company', 'operators', 'logs'].includes(tab) ? 'font-extrabold text-slate-900' : 'font-bold text-slate-500'}`;
 
   if (tab === 'history') renderHistoryTable();
+  if (tab === 'timesheet') {
+    timesheetCtrl.resetForm();
+    timesheetCtrl.render();
+  }
   if (tab === 'clients') renderClientsTable();
   if (tab === 'services') renderServicesTable();
   if (tab === 'company') populateCompanySettingsForm();
@@ -1936,7 +2022,7 @@ window.exportAuditLogsCSV = function () {
 
 // ==================== BACKUP JSON & BULK IMPORT ====================
 window.exportBackupJSON = function () {
-  const payload = { companyProfile, operators, emailTemplates, clients, services, historyList, auditLogs };
+  const payload = { companyProfile, operators, emailTemplates, clients, services, historyList, timesheetEntries, auditLogs };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1957,6 +2043,7 @@ window.importBackupJSON = function (e) {
       if (Array.isArray(data.clients)) { clients = data.clients; await saveClientsDB(); }
       if (Array.isArray(data.services)) { services = data.services; await saveServicesDB(); }
       if (Array.isArray(data.historyList)) { historyList = data.historyList; await saveHistoryDB(); }
+      if (Array.isArray(data.timesheetEntries)) { timesheetEntries = data.timesheetEntries; localStorage.setItem(STORAGE_KEYS.TIMESHEET, JSON.stringify(timesheetEntries)); }
       await pushToFirebaseCloud(false);
       applyCompanyBrandingToUI();
       syncStateToForm();
