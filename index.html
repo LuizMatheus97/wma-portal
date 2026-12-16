@@ -1154,6 +1154,8 @@
       getAuth,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
@@ -1860,10 +1862,29 @@
     };
 
     window.handleGoogleSignIn = async function () {
+          // Captura o retorno do login no celular após o redirecionamento do Google
+    getRedirectResult(auth).catch((err) => {
+      console.error('Redirect Sign-In error:', err);
+      const errBanner = document.getElementById('login-error-banner');
+      if (errBanner) {
+        errBanner.classList.remove('hidden');
+        document.getElementById('login-error-title').textContent = 'Erro ao retornar do Google';
+        document.getElementById('login-error-text').textContent = err.message;
+      }
+    });
+
+    window.handleGoogleSignIn = async function () {
       const btn = document.getElementById('btn-google-signin');
       btn.disabled = true;
       btn.classList.add('opacity-70');
       try {
+        const isMobileOrStandalone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          window.matchMedia('(display-mode: standalone)').matches;
+
+        if (isMobileOrStandalone) {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
         await signInWithPopup(auth, googleProvider);
       } catch (err) {
         console.error('Google Sign-In error:', err);
@@ -1877,6 +1898,8 @@
         btn.disabled = false;
         btn.classList.remove('opacity-70');
       }
+    };
+
     };
 
     window.logoutOperator = async function () {
