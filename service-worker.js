@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wma-system-v3';
+const CACHE_NAME = 'wma-system-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
