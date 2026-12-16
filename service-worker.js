@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wma-system-v7';
+const CACHE_NAME = 'wma-system-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS_TO_CACHE = [
   './js/firebase.js',
   './js/data.js',
   './js/utils.js',
+  './js/timesheet.js',
   './js/app.js'
 ];
 
