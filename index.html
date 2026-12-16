@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>WMA Proposal &amp; Invoice Generator</title>
+  <title>WMA System • Proposals, Invoices &amp; Timesheet</title>
 
-  <!-- Configuração PWA para Android e iOS -->
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -35,7 +34,6 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
-    /* Folha US Letter responsiva na tela e exata na impressão */
     .us-letter-sheet {
       width: 100%;
       max-width: 8.5in;
@@ -124,7 +122,7 @@
         <img id="login-company-logo" src="" alt="WMA Logo" class="w-24 h-24 rounded-full object-contain border border-slate-200 shadow-sm bg-white p-1" />
         <div>
           <h1 class="text-lg font-black tracking-tight text-slate-900">WMA Services And Home Solutions LLC</h1>
-          <p class="text-xs font-medium text-slate-500" data-i18n="login_subtitle">Acesso Restrito • Gerador de Proposals &amp; Invoices</p>
+          <p class="text-xs font-medium text-slate-500" data-i18n="login_subtitle">Acesso Restrito • Proposals, Invoices &amp; Horas</p>
         </div>
       </div>
 
@@ -148,26 +146,25 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span class="text-emerald-700">Firebase Cloud Conectado</span>
         </span>
-        <span class="font-mono text-[10px] text-slate-400">v2.4 GIS</span>
+        <span class="font-mono text-[10px] text-slate-400">v2.5 Timesheet</span>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TOP NAVIGATION BAR (COMPACT ON MOBILE, FULL ON DESKTOP) ==================== -->
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
   <header class="no-print sticky top-0 z-40 bg-white border-b border-slate-200 shadow-2xs">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-      <!-- Left: Brand + Desktop Nav -->
-      <div class="flex items-center gap-3 lg:gap-6 min-w-0">
+      <div class="flex items-center gap-3 lg:gap-5 min-w-0">
         <button type="button" onclick="switchTab('generator')" class="flex items-center gap-2 text-left min-w-0">
           <img id="nav-company-logo" src="" alt="WMA" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-contain border border-slate-200 bg-white p-0.5 shrink-0" />
           <div class="truncate">
             <span id="nav-company-short" class="block text-xs sm:text-sm font-black text-slate-900 leading-tight truncate">WMA Home Solutions</span>
-            <span class="block text-[9px] sm:text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Billing &amp; Proposals</span>
+            <span class="block text-[9px] sm:text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Operations &amp; Billing</span>
           </div>
         </button>
 
-        <!-- Desktop Navigation (Hidden on Mobile < 768px, replaced by Bottom Bar) -->
-        <nav class="hidden md:flex items-center gap-1.5">
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1">
           <button type="button" id="tab-btn-generator" onclick="switchTab('generator')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 bg-slate-900 text-white">
             <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
             <span data-i18n="nav_generator">Gerador</span>
@@ -177,6 +174,11 @@
             <i data-lucide="folder-clock" class="w-3.5 h-3.5"></i>
             <span data-i18n="nav_history">Histórico</span>
             <span id="nav-overdue-badge" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black tabular-nums">0</span>
+          </button>
+
+          <button type="button" id="tab-btn-timesheet" onclick="switchTab('timesheet')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+            <span data-i18n="nav_timesheet">Horas</span>
           </button>
 
           <div class="relative" id="dropdown-cadastros-wrap">
@@ -289,13 +291,13 @@
 
   <!-- ==================== MOBILE BOTTOM NAVIGATION BAR (< 768px) ==================== -->
   <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom">
-    <div class="grid grid-cols-4 h-16">
-      <button type="button" id="m-tab-generator" onclick="switchTab('generator')" class="flex flex-col items-center justify-center gap-1 text-[11px] font-extrabold text-slate-900">
+    <div class="grid grid-cols-5 h-16">
+      <button type="button" id="m-tab-generator" onclick="switchTab('generator')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold text-slate-900">
         <i data-lucide="file-plus-2" class="w-5 h-5"></i>
         <span data-i18n="nav_generator">Gerador</span>
       </button>
 
-      <button type="button" id="m-tab-history" onclick="switchTab('history')" class="relative flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-slate-500">
+      <button type="button" id="m-tab-history" onclick="switchTab('history')" class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
         <div class="relative">
           <i data-lucide="folder-clock" class="w-5 h-5"></i>
           <span id="m-overdue-badge" class="hidden absolute -top-1.5 -right-2.5 px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[9px] font-black tabular-nums">0</span>
@@ -303,19 +305,24 @@
         <span data-i18n="nav_history">Histórico</span>
       </button>
 
-      <button type="button" id="m-tab-cadastros" onclick="openMobileSheet('cadastros')" class="flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-slate-500">
+      <button type="button" id="m-tab-timesheet" onclick="switchTab('timesheet')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
+        <i data-lucide="clock" class="w-5 h-5"></i>
+        <span data-i18n="nav_timesheet">Horas</span>
+      </button>
+
+      <button type="button" id="m-tab-cadastros" onclick="openMobileSheet('cadastros')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
         <i data-lucide="database" class="w-5 h-5"></i>
         <span data-i18n="nav_registers">Cadastros</span>
       </button>
 
-      <button type="button" id="m-tab-admin" onclick="openMobileSheet('admin')" class="flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-slate-500">
+      <button type="button" id="m-tab-admin" onclick="openMobileSheet('admin')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
         <i data-lucide="shield-check" class="w-5 h-5"></i>
         <span data-i18n="nav_admin">Admin</span>
       </button>
     </div>
   </nav>
 
-  <!-- ==================== MOBILE BOTTOM SHEET DRAWER (CADASTROS / ADMIN) ==================== -->
+  <!-- ==================== MOBILE BOTTOM SHEET DRAWER ==================== -->
   <div id="mobile-nav-sheet" class="no-print md:hidden hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex flex-col justify-end" onclick="if(event.target===this) closeMobileSheet()">
     <div class="bg-white rounded-t-3xl p-5 space-y-3 shadow-2xl border-t border-slate-200 safe-bottom">
       <div class="w-10 h-1.5 rounded-full bg-slate-300 mx-auto mb-1"></div>
@@ -324,7 +331,6 @@
         <button type="button" onclick="closeMobileSheet()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 text-base">✕</button>
       </div>
 
-      <!-- Cadastros Mobile Items -->
       <div id="mobile-sheet-cadastros" class="hidden space-y-2">
         <button type="button" onclick="switchTab('clients'); closeMobileSheet();" class="w-full p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 text-left text-xs font-extrabold text-slate-800 flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700">
@@ -347,7 +353,6 @@
         </button>
       </div>
 
-      <!-- Admin Mobile Items -->
       <div id="mobile-sheet-admin" class="hidden space-y-2">
         <button type="button" onclick="switchTab('company'); closeMobileSheet();" class="w-full p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 text-left text-xs font-extrabold text-slate-800 flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700">
@@ -702,7 +707,147 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 3: CLIENTS ==================== -->
+    <!-- ==================== TAB 3: TIMESHEET (CONTROLE DE HORAS) ==================== -->
+    <section id="view-timesheet" class="hidden space-y-5">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-2xs">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Horas no Mês</span>
+          <p id="ts-kpi-month-hours" class="text-lg sm:text-2xl font-black text-slate-900 mt-1 tabular-nums">0h</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-amber-200 shadow-2xs">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-600">Horas Em Aberto</span>
+          <p id="ts-kpi-open-hours" class="text-lg sm:text-2xl font-black text-amber-700 mt-1 tabular-nums">0h</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-blue-200 shadow-2xs">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-600">Sem Invoice Vinculada</span>
+          <p id="ts-kpi-unbilled-hours" class="text-lg sm:text-2xl font-black text-blue-700 mt-1 tabular-nums">0h</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-emerald-200 shadow-2xs">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">Repasse Em Aberto</span>
+          <p id="ts-kpi-payroll-cost" class="text-lg sm:text-2xl font-black text-emerald-700 mt-1 tabular-nums">$0.00</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+        <!-- Admin Left Form: Atribuir Horas -->
+        <div id="ts-admin-form-card" class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-3.5 text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-black text-slate-900 flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-emerald-600"></i>
+              <span>Atribuir Horas</span>
+            </h2>
+            <button type="button" onclick="tsResetForm()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+ Limpar</button>
+          </div>
+
+          <input type="hidden" id="ts-edit-id" />
+
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Funcionário / Operador *</label>
+            <select id="ts-form-employee" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800"></select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Data (MM/DD/YYYY) *</label>
+              <input type="text" id="ts-form-date-us" maxlength="10" placeholder="MM/DD/YYYY" oninput="handleTSDateInput(this)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold tabular-nums" />
+              <input type="hidden" id="ts-form-date-iso" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Horas Trabalhadas *</label>
+              <input type="number" id="ts-form-hours" step="0.5" min="0.5" value="8" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-black text-slate-900 tabular-nums" />
+            </div>
+          </div>
+
+          <!-- Atalhos rápidos de horas para facilitar no celular -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-slate-400 uppercase mr-1">Atalhos:</span>
+            <button type="button" onclick="tsSetQuickHours(4)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700">4h</button>
+            <button type="button" onclick="tsSetQuickHours(8)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700">8h</button>
+            <button type="button" onclick="tsSetQuickHours(10)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700">10h</button>
+            <button type="button" onclick="tsSetQuickHours(40)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700">40h (Sem)</button>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Jobsite / Projeto *</label>
+            <select id="ts-form-jobsite" onchange="tsRefreshInvoices()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800"></select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Invoice Vinculada (Opcional)</label>
+            <select id="ts-form-invoice" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700"></select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Taxa $/h (Opcional)</label>
+              <input type="number" id="ts-form-rate" step="any" placeholder="Ex: 25" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Pagamento Equipe</label>
+              <select id="ts-form-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                <option value="unpaid">Em Aberto</option>
+                <option value="paid">Pago ao Funcionário</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Observação / Tarefa (Opcional)</label>
+            <input type="text" id="ts-form-notes" placeholder="Ex: Limpeza Lote 12, pintura garagem..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+          </div>
+
+          <button type="button" onclick="tsSaveEntry()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-xs transition">Salvar Lançamento de Horas</button>
+        </div>
+
+        <!-- Right Column: Histórico de Horas -->
+        <div id="ts-list-column" class="lg:col-span-8 space-y-4">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2 flex-1">
+                <div id="ts-filter-employee-wrap" class="w-full sm:w-auto">
+                  <select id="ts-filter-employee" onchange="tsSetFilterEmployee(this.value)" class="w-full sm:w-48 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
+                </div>
+                <select id="ts-filter-status" onchange="tsSetFilterStatus(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800">
+                  <option value="ALL">Status: Todos</option>
+                  <option value="unpaid">Em Aberto</option>
+                  <option value="paid">Pagos</option>
+                </select>
+                <input type="text" id="ts-search-input" oninput="tsRender()" placeholder="Buscar obra, invoice..." class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+
+              <button type="button" id="btn-ts-to-invoice" onclick="tsSendToInvoice()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                <span>Gerar Invoice dessas Horas</span>
+              </button>
+            </div>
+
+            <!-- Mobile Cards View (< 768px) -->
+            <div id="ts-mobile-cards" class="md:hidden space-y-2.5"></div>
+
+            <!-- Desktop Table View (>= 768px) -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <th class="py-2.5 px-2">Data</th>
+                    <th class="py-2.5 px-2">Funcionário</th>
+                    <th class="py-2.5 px-2">Horas</th>
+                    <th class="py-2.5 px-2">Jobsite</th>
+                    <th class="py-2.5 px-2">Invoice</th>
+                    <th class="py-2.5 px-2">Status</th>
+                    <th class="py-2.5 px-2 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="ts-table-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CLIENTS ==================== -->
     <section id="view-clients" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-4">
         <div class="flex items-center justify-between">
@@ -793,7 +938,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: SERVICES ==================== -->
+    <!-- ==================== TAB 5: SERVICES ==================== -->
     <section id="view-services" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-3 text-xs">
         <div class="flex items-center justify-between">
@@ -832,7 +977,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 5: COMPANY SETTINGS (ADMIN) ==================== -->
+    <!-- ==================== TAB 6: COMPANY SETTINGS (ADMIN) ==================== -->
     <section id="view-company" class="hidden max-w-4xl mx-auto bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-2xs space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
@@ -992,7 +1137,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6: AUDIT LOGS ==================== -->
+    <!-- ==================== TAB 7: AUDIT LOGS ==================== -->
     <section id="view-logs" class="hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -1020,7 +1165,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 7: OPERATORS (ADMIN ONLY) ==================== -->
+    <!-- ==================== TAB 8: OPERATORS (ADMIN ONLY) ==================== -->
     <section id="view-operators" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-3 text-xs">
         <div class="flex items-center justify-between">
