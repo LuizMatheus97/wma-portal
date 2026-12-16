@@ -10,6 +10,9 @@ import {
   onSnapshot
 } from './firebase.js';
 
+// COLE AQUI O SEU "ID DO CLIENTE DA WEB" DO FIREBASE CONSOLE:
+const GOOGLE_WEB_CLIENT_ID = "864621756816-0m0igvlhh8n3njdfgauvcuuc3cqq1e6f.apps.googleusercontent.com";
+
 import {
   DEFAULT_COMPANY_LOGO_DATA_URL,
   DEFAULT_COMPANY_PROFILE,
@@ -185,12 +188,54 @@ function applyRemoteDataToLocal(remote) {
   }
 }
 
+async function handleGoogleCredentialResponse(response) {
+  try {
+    const credential = GoogleAuthProvider.credential(response.credential);
+    await signInWithCredential(auth, credential);
+  } catch (err) {
+    console.error('GIS Sign-In error:', err);
+    const errBanner = document.getElementById('login-error-banner');
+    errBanner.classList.remove('hidden');
+    document.getElementById('login-error-title').textContent = 'Erro ao conectar com Google';
+    document.getElementById('login-error-text').textContent = err.message;
+  }
+}
+
+function initGoogleSignInButton() {
+  const container = document.getElementById('google-gsi-btn-container');
+  if (!container || !window.google || !window.google.accounts) {
+    setTimeout(initGoogleSignInButton, 250);
+    return;
+  }
+  window.google.accounts.id.initialize({
+    client_id: GOOGLE_WEB_CLIENT_ID,
+    callback: handleGoogleCredentialResponse,
+    auto_select: false,
+    cancel_on_tap_outside: true
+  });
+  container.innerHTML = '';
+  window.google.accounts.id.renderButton(container, {
+    theme: 'filled_black',
+    size: 'large',
+    shape: 'pill',
+    width: 320,
+    text: 'signin_with',
+    logo_alignment: 'left'
+  });
+}
+
 async function initFirebaseSyncAndAuthCheck(fbUser) {
   updateCloudStatusIndicators('syncing');
+  let latestOperators = [...operators];
+
   try {
     const snap = await getDoc(STATE_DOC_REF);
     if (snap.exists()) {
-      applyRemoteDataToLocal(snap.data());
+      const remoteData = snap.data();
+      applyRemoteDataToLocal(remoteData);
+      if (Array.isArray(remoteData.operators)) {
+        latestOperators = [...remoteData.operators];
+      }
     } else {
       await pushToFirebaseCloud(false);
     }
@@ -210,7 +255,7 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
   }
 
   const emailLower = (fbUser.email || '').trim().toLowerCase();
-  let matchedOp = operators.find(o => (o.email || '').trim().toLowerCase() === emailLower);
+  let matchedOp = latestOperators.find(o => (o.email || '').trim().toLowerCase() === emailLower);
 
   if (!matchedOp && ROOT_ADMIN_EMAILS.includes(emailLower)) {
     matchedOp = {
@@ -222,27 +267,30 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
       active: true,
       isAdmin: true
     };
-    operators.push(matchedOp);
+    operators = [...latestOperators, matchedOp];
     await saveOperatorsDB();
   }
 
   if (!matchedOp || matchedOp.active === false) {
     if (!matchedOp) {
-      operators.push({
-        id: 'op_' + fbUser.uid.slice(0, 8),
-        name: fbUser.displayName || emailLower,
-        role: 'Pendente de Aprovação',
-        email: fbUser.email,
-        cell: '',
-        active: false,
-        isAdmin: false
-      });
+      operators = [
+        ...latestOperators,
+        {
+          id: 'op_' + fbUser.uid.slice(0, 8),
+          name: fbUser.displayName || emailLower,
+          role: 'Pendente de Aprovação',
+          email: fbUser.email,
+          cell: '',
+          active: false,
+          isAdmin: false
+        }
+      ];
       await saveOperatorsDB();
     }
     const errBanner = document.getElementById('login-error-banner');
     errBanner.classList.remove('hidden');
     document.getElementById('login-error-title').textContent = 'Acesso Pendente de Autorização';
-    document.getElementById('login-error-text').innerHTML = `O e-mail <strong>${escapeHtml(fbUser.email)}</strong> aguarda liberação do administrador. <button type="button" onclick="logoutOperator()" class="underline font-extrabold ml-1">Sair / Trocar conta</button>`;
+    document.getElementById('login-error-text').innerHTML = `O e-mail <strong>${escapeHtml(fbUser.email)}</strong> foi registrado e aguarda liberação do administrador. <button type="button" onclick="logoutOperator()" class="underline font-extrabold ml-1">Sair / Trocar conta</button>`;
     return;
   }
 
@@ -254,34 +302,6 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
   showToast(currentLang === 'pt' ? `Bem-vindo, ${currentUser.name}!` : `Welcome, ${currentUser.name}!`, 'success');
 }
 
-window.manualFirebaseSync = async function () {
-  await pushToFirebaseCloud(true);
-};
-
-window.handleGoogleSignIn = async function () {
-  const btn = document.getElementById('btn-google-signin');
-  btn.disabled = true;
-  btn.classList.add('opacity-70');
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    await signInWithPopup(auth, provider);
-  } catch (err) {
-    console.error('Google Sign-In error:', err);
-    if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
-      return;
-    }
-    const errBanner = document.getElementById('login-error-banner');
-    errBanner.classList.remove('hidden');
-    document.getElementById('login-error-title').textContent = 'Erro ao conectar com Google';
-    document.getElementById('login-error-text').textContent = err.code === 'auth/unauthorized-domain'
-      ? 'Adicione o domínio do GitHub Pages em Authentication > Configurações > Domínios autorizados no Firebase.'
-      : err.message;
-  } finally {
-    btn.disabled = false;
-    btn.classList.remove('opacity-70');
-  }
-};
 
 window.logoutOperator = async function () {
   if (currentUser) recordAuditLog('LOGOUT', currentUser.name, 'Session ended');
@@ -1972,5 +1992,6 @@ window.addEventListener('DOMContentLoaded', () => {
   applyCompanyBrandingToUI();
   syncStateToForm();
   updateOverdueCounters();
+  initGoogleSignInButton();
   if (window.lucide) lucide.createIcons();
 });
