@@ -1,6 +1,7 @@
 import {
   auth,
   googleProvider,
+  googleAuthProvider,
   STATE_DOC_REF,
   signInWithPopup,
   signOut,
@@ -264,9 +265,20 @@ window.handleGoogleSignIn = async function () {
   btn.disabled = true;
   btn.classList.add('opacity-70');
   try {
-    await signInWithPopup(auth, googleProvider);
+    // Garante que não há sessão residual travada antes de abrir o Google
+    if (auth.currentUser) {
+      await signOut(auth);
+    }
+    const freshProvider = new GoogleAuthProvider();
+    freshProvider.setCustomParameters({
+      prompt: 'select_account'
+    });
+    await signInWithPopup(auth, freshProvider);
   } catch (err) {
     console.error('Google Sign-In error:', err);
+    if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+      return;
+    }
     const errBanner = document.getElementById('login-error-banner');
     errBanner.classList.remove('hidden');
     document.getElementById('login-error-title').textContent = 'Erro ao conectar com Google';
