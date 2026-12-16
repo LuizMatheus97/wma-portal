@@ -256,19 +256,38 @@ async function initFirebaseSyncAndAuthCheck(fbUser) {
   const emailLower = (fbUser.email || '').trim().toLowerCase();
   let matchedOp = latestOperators.find(o => (o.email || '').trim().toLowerCase() === emailLower);
 
-  if (!matchedOp && ROOT_ADMIN_EMAILS.includes(emailLower)) {
-    matchedOp = {
-      id: 'op_' + fbUser.uid.slice(0, 8),
-      name: fbUser.displayName || emailLower.split('@')[0],
-      role: emailLower === 'wma.serviceshome@gmail.com' ? 'Owner' : 'Operations Manager',
-      email: fbUser.email,
-      cell: '(475) 313-8552',
-      active: true,
-      isAdmin: true
-    };
-    operators = [...latestOperators, matchedOp];
-    await saveOperatorsDB();
+  if (!matchedOp || matchedOp.active === false) {
+    if (!matchedOp) {
+      // Relê o banco diretamente para garantir que nenhum dado seja sobrescrito
+      const freshSnap = await getDoc(STATE_DOC_REF);
+      const currentDbOps = (freshSnap.exists() && Array.isArray(freshSnap.data().operators))
+        ? freshSnap.data().operators
+        : latestOperators;
+
+      const alreadyQueued = currentDbOps.some(o => (o.email || '').trim().toLowerCase() === emailLower);
+      if (!alreadyQueued) {
+        operators = [
+          ...currentDbOps,
+          {
+            id: 'op_' + fbUser.uid.slice(0, 8),
+            name: fbUser.displayName || emailLower,
+            role: 'Pendente de Aprovação',
+            email: fbUser.email,
+            cell: '',
+            active: false,
+            isAdmin: false
+          }
+        ];
+        await setDoc(STATE_DOC_REF, { operators }, { merge: true });
+      }
+    }
+    const errBanner = document.getElementById('login-error-banner');
+    errBanner.classList.remove('hidden');
+    document.getElementById('login-error-title').textContent = 'Acesso Pendente de Autorização';
+    document.getElementById('login-error-text').innerHTML = `O e-mail <strong>${escapeHtml(fbUser.email)}</strong> foi registrado e aguarda liberação do administrador. <button type="button" onclick="logoutOperator()" class="underline font-extrabold ml-1">Sair / Trocar conta</button>`;
+    return;
   }
+
 
   if (!matchedOp || matchedOp.active === false) {
     if (!matchedOp) {
